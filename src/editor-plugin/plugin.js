@@ -34,35 +34,41 @@ const EditorPlugin = () => {
 
 	return (
 		<>
-			<PluginDocumentSettingPanel
-				name="webmention"
-				title={ __( 'Webmentions', 'webmention' ) }
-			>
-				<div
-					style={ {
-						display: 'flex',
-						flexDirection: 'column',
-						gap: '16px',
-					} }
+			{ ! window.webmentionUsesEntityFields && (
+				<PluginDocumentSettingPanel
+					name="webmention"
+					title={ __( 'Webmentions', 'webmention' ) }
 				>
-					{ WEBMENTION_FIELDS.map( ( field ) => (
-						<CheckboxControl
-							key={ field.metaKey }
-							__nextHasNoMarginBottom
-							label={ field.label }
-							help={ createInterpolateElement( field.help, {
-								code: <code />,
-							} ) }
-							checked={ getFieldValue( meta, field.metaKey ) }
-							onChange={ ( value ) =>
-								setMeta(
-									setFieldValue( meta, field.metaKey, value )
-								)
-							}
-						/>
-					) ) }
-				</div>
-			</PluginDocumentSettingPanel>
+					<div
+						style={ {
+							display: 'flex',
+							flexDirection: 'column',
+							gap: '16px',
+						} }
+					>
+						{ WEBMENTION_FIELDS.map( ( field ) => (
+							<CheckboxControl
+								key={ field.metaKey }
+								__nextHasNoMarginBottom
+								label={ field.label }
+								help={ createInterpolateElement( field.help, {
+									code: <code />,
+								} ) }
+								checked={ getFieldValue( meta, field.metaKey ) }
+								onChange={ ( value ) =>
+									setMeta(
+										setFieldValue(
+											meta,
+											field.metaKey,
+											value
+										)
+									)
+								}
+							/>
+						) ) }
+					</div>
+				</PluginDocumentSettingPanel>
+			) }
 			{ showLinkHint &&
 				! getFieldValue( meta, 'webmentions_disabled_pings' ) && (
 					<PluginPrePublishPanel
