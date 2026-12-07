@@ -251,7 +251,8 @@ class Sender {
 			return false;
 		}
 
-		$support_media_urls = ( 0 === get_option( 'webmention_send_media_mentions' ) );
+		// The setting is only registered (with its default) in the admin, so pass the default here as well.
+		$support_media_urls = ! get_option( 'webmention_disable_media_mentions', 1 );
 
 		// render blocks (not available on ClassicPress) and shortcodes, so their links are included
 		$content = \site_supports_blocks() ? \do_blocks( $post->post_content ) : $post->post_content;
