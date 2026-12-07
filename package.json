@@ -19,7 +19,7 @@
     "@wordpress/icons": "^21.0.0",
     "@wordpress/jest-preset-default": "^14.2.0",
     "@wordpress/plugins": "^8.3.0",
-    "@wordpress/rich-text": "^8.0.0",
+    "@wordpress/rich-text": "^9.0.0",
     "@wordpress/scripts": "^37.3.0",
     "babel-jest": "^30.5.2",
     "jest": "^30.5.2",
