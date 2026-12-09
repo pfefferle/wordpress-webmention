@@ -2,7 +2,6 @@
 
 namespace Webmention;
 
-use WP_REST_Server;
 use Webmention\Request;
 use Webmention\Handler;
 
@@ -16,16 +15,16 @@ class Tools {
 	 * Register Webmention tools settings.
 	 */
 	public static function init() {
-		add_action( 'admin_menu', array( static::class, 'admin_menu' ) );
-		add_action( 'rest_api_init', array( static::class, 'register_routes' ) );
+		\add_action( 'admin_menu', array( static::class, 'admin_menu' ) );
+		\add_action( 'rest_api_init', array( static::class, 'register_routes' ) );
 	}
 
 	/**
 	 * Add admin menu entry
 	 */
 	public static function admin_menu() {
-		$title = esc_html__( 'Webmention', 'webmention' );
-		add_management_page(
+		$title = \esc_html__( 'Webmention', 'webmention' );
+		\add_management_page(
 			$title,
 			$title,
 			'manage_options',
@@ -38,12 +37,12 @@ class Tools {
 	 * Register a route to query the parser and return the results.
 	 */
 	public static function register_routes() {
-		register_rest_route(
+		\register_rest_route(
 			'webmention/1.0',
 			'/parse',
 			array(
 				array(
-					'methods'             => WP_REST_Server::READABLE,
+					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array( static::class, 'read' ),
 					'args'                => array(
 						'source' => array(
@@ -60,7 +59,7 @@ class Tools {
 						),
 					),
 					'permission_callback' => function () {
-						return current_user_can( 'read' );
+						return \current_user_can( 'read' );
 					},
 				),
 			)
@@ -80,7 +79,7 @@ class Tools {
 
 		$response = Request::get( $source );
 
-		if ( is_wp_error( $response ) ) {
+		if ( \is_wp_error( $response ) ) {
 			return $response;
 		}
 
@@ -103,6 +102,6 @@ class Tools {
 	 * Load tools page
 	 */
 	public static function tools_page() {
-		load_template( WEBMENTION_PLUGIN_DIR . 'templates/tools.php' );
+		\load_template( WEBMENTION_PLUGIN_DIR . 'templates/tools.php' );
 	}
 }

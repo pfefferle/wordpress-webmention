@@ -2,11 +2,6 @@
 
 namespace Webmention;
 
-use WP_Error;
-use WP_REST_Server;
-use WP_REST_Request;
-use WP_REST_Response;
-use WP_HTTP_ResponseInterface;
 use Webmention\Request;
 use Webmention\Response;
 use Webmention\Handler;
@@ -22,30 +17,30 @@ class Receiver {
 	 */
 	public static function init() {
 		// Configure the REST API route
-		add_action( 'rest_api_init', array( static::class, 'register_routes' ) );
+		\add_action( 'rest_api_init', array( static::class, 'register_routes' ) );
 		// Filter the response to allow a Webmention form if no parameters are passed
-		add_filter( 'rest_pre_serve_request', array( static::class, 'serve_request' ), 11, 4 );
+		\add_filter( 'rest_pre_serve_request', array( static::class, 'serve_request' ), 11, 4 );
 
-		add_filter( 'duplicate_comment_id', array( static::class, 'disable_wp_check_dupes' ), 20, 2 );
+		\add_filter( 'duplicate_comment_id', array( static::class, 'disable_wp_check_dupes' ), 20, 2 );
 
 		// Webmention helper
-		add_filter( 'webmention_comment_data', array( static::class, 'webmention_verify' ), 11, 1 );
-		add_filter( 'webmention_comment_data', array( static::class, 'check_dupes' ), 12, 1 );
+		\add_filter( 'webmention_comment_data', array( static::class, 'webmention_verify' ), 11, 1 );
+		\add_filter( 'webmention_comment_data', array( static::class, 'check_dupes' ), 12, 1 );
 
 		// Webmention data handler
-		add_filter( 'webmention_comment_data', array( static::class, 'default_commentdata' ), 21, 1 );
+		\add_filter( 'webmention_comment_data', array( static::class, 'default_commentdata' ), 21, 1 );
 
-		add_filter( 'pre_comment_approved', array( static::class, 'auto_approve' ), 11, 2 );
+		\add_filter( 'pre_comment_approved', array( static::class, 'auto_approve' ), 11, 2 );
 
 		// Support Webmention delete
-		add_action( 'webmention_data_error', array( static::class, 'delete' ) );
+		\add_action( 'webmention_data_error', array( static::class, 'delete' ) );
 
 		// Add scheduler for async processing
-		add_action( 'webmention_process_schedule', array( static::class, 'process' ) );
+		\add_action( 'webmention_process_schedule', array( static::class, 'process' ) );
 
-		$post_types = get_post_types_by_support( 'webmentions' );
+		$post_types = \get_post_types_by_support( 'webmentions' );
 		foreach ( $post_types as $post_type ) {
-			add_action( 'save_' . $post_type, array( static::class, 'save_hook' ), 3 );
+			\add_action( 'save_' . $post_type, array( static::class, 'save_hook' ), 3 );
 		}
 
 		self::register_meta();
@@ -69,86 +64,86 @@ class Receiver {
 		}
 		$args = array(
 			'type'              => 'string',
-			'description'       => esc_html__( 'Protocol Used to Receive', 'webmention' ),
+			'description'       => \esc_html__( 'Protocol Used to Receive', 'webmention' ),
 			'single'            => true,
 			'show_in_rest'      => true,
 			'sanitize_callback' => 'sanitize_key',
 		);
-		register_meta( 'comment', 'protocol', $args );
+		\register_meta( 'comment', 'protocol', $args );
 
 		$args = array(
 			'type'              => 'string',
-			'description'       => esc_html__( 'Target URL for the Webmention', 'webmention' ),
+			'description'       => \esc_html__( 'Target URL for the Webmention', 'webmention' ),
 			'single'            => true,
 			'show_in_rest'      => true,
 			'sanitize_callback' => 'esc_url_raw',
 		);
-		register_meta( 'comment', 'webmention_target_url', $args );
+		\register_meta( 'comment', 'webmention_target_url', $args );
 
 		// For pingbacks the source URL is stored in the author URL. This means you cannot have an author URL that is different than the source.
 		$args = array(
 			'type'              => 'string',
-			'description'       => esc_html__( 'Source URL for the Webmention', 'webmention' ),
+			'description'       => \esc_html__( 'Source URL for the Webmention', 'webmention' ),
 			'single'            => true,
 			'show_in_rest'      => true,
 			'sanitize_callback' => 'esc_url_raw',
 		);
-		register_meta( 'comment', 'webmention_source_url', $args );
+		\register_meta( 'comment', 'webmention_source_url', $args );
 
 		$args = array(
 			'type'         => 'string',
-			'description'  => esc_html__( 'Target URL Fragment for the Webmention', 'webmention' ),
+			'description'  => \esc_html__( 'Target URL Fragment for the Webmention', 'webmention' ),
 			'single'       => true,
 			'show_in_rest' => true,
 		);
-		register_meta( 'comment', 'webmention_target_fragment', $args );
+		\register_meta( 'comment', 'webmention_target_fragment', $args );
 
 		// Purpose of this is to store the original time as there is no modified time in the comment table.
 		$args = array(
 			'type'              => 'string',
-			'description'       => esc_html__( 'Last Modified Time for the Webmention (GMT)', 'webmention' ),
+			'description'       => \esc_html__( 'Last Modified Time for the Webmention (GMT)', 'webmention' ),
 			'single'            => true,
 			'show_in_rest'      => true,
 			'sanitize_callback' => 'sanitize_text_field',
 		);
-		register_meta( 'comment', 'webmention_last_modified', $args );
+		\register_meta( 'comment', 'webmention_last_modified', $args );
 
 		// Purpose of this is to store the response code returned during verification
 		$args = array(
 			'type'         => 'string',
-			'description'  => esc_html__( 'Response Code Returned During Webmention Verification', 'webmention' ),
+			'description'  => \esc_html__( 'Response Code Returned During Webmention Verification', 'webmention' ),
 			'single'       => true,
 			'show_in_rest' => true,
 		);
-		register_meta( 'comment', 'webmention_response_code', $args );
+		\register_meta( 'comment', 'webmention_response_code', $args );
 
 		// Purpose of this is to store a vouch URL
 		$args = array(
 			'type'              => 'string',
-			'description'       => esc_html__( 'Webmention Vouch URL', 'webmention' ),
+			'description'       => \esc_html__( 'Webmention Vouch URL', 'webmention' ),
 			'single'            => true,
 			'show_in_rest'      => true,
 			'sanitize_callback' => 'esc_url_raw',
 		);
-		register_meta( 'comment', 'webmention_vouch_url', $args );
+		\register_meta( 'comment', 'webmention_vouch_url', $args );
 
 		$args = array(
 			'type'              => 'string',
-			'description'       => esc_html__( 'Canonical URL for the Webmention', 'webmention' ),
+			'description'       => \esc_html__( 'Canonical URL for the Webmention', 'webmention' ),
 			'single'            => true,
 			'show_in_rest'      => true,
 			'sanitize_callback' => 'esc_url_raw',
 		);
-		register_meta( 'comment', 'url', $args );
+		\register_meta( 'comment', 'url', $args );
 
 		$args = array(
 			'type'              => 'string',
-			'description'       => esc_html__( 'Avatar URL', 'webmention' ),
+			'description'       => \esc_html__( 'Avatar URL', 'webmention' ),
 			'single'            => true,
 			'show_in_rest'      => true,
 			'sanitize_callback' => 'esc_url_raw',
 		);
-		register_meta( 'comment', 'avatar', $args );
+		\register_meta( 'comment', 'avatar', $args );
 	}
 
 	/**
@@ -176,18 +171,18 @@ class Receiver {
 	 * Register the Route.
 	 */
 	public static function register_routes() {
-		register_rest_route(
+		\register_rest_route(
 			'webmention/1.0',
 			'/endpoint',
 			array(
 				array(
-					'methods'             => WP_REST_Server::CREATABLE,
+					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => array( static::class, 'post' ),
 					'args'                => self::request_parameters(),
 					'permission_callback' => '__return_true',
 				),
 				array(
-					'methods'             => WP_REST_Server::READABLE,
+					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array( static::class, 'get' ),
 					'permission_callback' => '__return_true',
 				),
@@ -200,10 +195,10 @@ class Receiver {
 	 *
 	 * This is only done for the Webmention endpoint.
 	 *
-	 * @param bool                      $served  Whether the request has already been served.
-	 * @param WP_HTTP_ResponseInterface $result  Result to send to the client. Usually a WP_REST_Response.
-	 * @param WP_REST_Request           $request Request used to generate the response.
-	 * @param WP_REST_Server            $server  Server instance.
+	 * @param bool                       $served  Whether the request has already been served.
+	 * @param \WP_HTTP_ResponseInterface $result  Result to send to the client. Usually a WP_REST_Response.
+	 * @param \WP_REST_Request           $request Request used to generate the response.
+	 * @param \WP_REST_Server            $server  Server instance.
 	 *
 	 * @return true
 	 */
@@ -214,13 +209,13 @@ class Receiver {
 
 		if ( 'GET' === $request->get_method() ) {
 			// If someone tries to poll the Webmention endpoint return a Webmention form.
-			if ( ! headers_sent() ) {
-				$server->send_header( 'Content-Type', 'text/html; charset=' . get_option( 'blog_charset' ) );
+			if ( ! \headers_sent() ) {
+				$server->send_header( 'Content-Type', 'text/html; charset=' . \get_option( 'blog_charset' ) );
 			}
 
-			$template = apply_filters( 'webmention_endpoint_form', WEBMENTION_PLUGIN_DIR . 'templates/endpoint-form.php' );
+			$template = \apply_filters( 'webmention_endpoint_form', WEBMENTION_PLUGIN_DIR . 'templates/endpoint-form.php' );
 
-			load_template( $template );
+			\load_template( $template );
 
 			return true;
 		}
@@ -228,8 +223,8 @@ class Receiver {
 		// render nice HTML views for non API-calls
 		if ( $request->get_param( 'format' ) === 'html' ) {
 			// If someone tries to poll the Webmention endpoint return a Webmention form.
-			if ( ! headers_sent() ) {
-				$server->send_header( 'Content-Type', 'text/html; charset=' . get_option( 'blog_charset' ) );
+			if ( ! \headers_sent() ) {
+				$server->send_header( 'Content-Type', 'text/html; charset=' . \get_option( 'blog_charset' ) );
 			}
 
 			// Embed links inside the request.
@@ -247,7 +242,7 @@ class Receiver {
 	 *
 	 * Returns true. Any GET request is intercepted to return a Webmention form.
 	 *
-	 * @param WP_REST_Request $request Full data about the request.
+	 * @param \WP_REST_Request $request Full data about the request.
 	 *
 	 * @return true
 	 */
@@ -260,69 +255,69 @@ class Receiver {
 	 *
 	 * Returns the response.
 	 *
-	 * @param WP_REST_Request $request Full data about the request.
+	 * @param \WP_REST_Request $request Full data about the request.
 	 *
-	 * @return WP_Error|WP_REST_Response
+	 * @return \WP_Error|\WP_REST_Response
 	 */
 	public static function post( $request ) {
 		$source = $request->get_param( 'source' );
 		$target = $request->get_param( 'target' );
 		$vouch  = $request->get_param( 'vouch' );
 
-		if ( ! stristr( $target, preg_replace( '/^https?:\/\//i', '', home_url() ) ) ) {
-			return new WP_Error( 'target_mismatching_domain', esc_html__( 'Target is not on this domain', 'webmention' ), array( 'status' => 400 ) );
+		if ( ! \stristr( $target, \preg_replace( '/^https?:\/\//i', '', \home_url() ) ) ) {
+			return new \WP_Error( 'target_mismatching_domain', \esc_html__( 'Target is not on this domain', 'webmention' ), array( 'status' => 400 ) );
 		}
 
-		$comment_post_id = webmention_url_to_postid( $target );
+		$comment_post_id = \webmention_url_to_postid( $target );
 
 		// check if post id exists
 		if ( ! $comment_post_id ) {
-			return new WP_Error( 'target_not_valid', esc_html__( 'Target is not a valid post', 'webmention' ), array( 'status' => 400 ) );
+			return new \WP_Error( 'target_not_valid', \esc_html__( 'Target is not a valid post', 'webmention' ), array( 'status' => 400 ) );
 		}
 
-		if ( url_to_postid( $source ) === $comment_post_id ) {
-			return new WP_Error( 'source_equals_target', esc_html__( 'Target and source cannot direct to the same resource', 'webmention' ), array( 'status' => 400 ) );
+		if ( \url_to_postid( $source ) === $comment_post_id ) {
+			return new \WP_Error( 'source_equals_target', \esc_html__( 'Target and source cannot direct to the same resource', 'webmention' ), array( 'status' => 400 ) );
 		}
 
 		// check if webmentions are allowed
-		if ( ! webmentions_open( $comment_post_id ) ) {
-			return new WP_Error( 'webmentions_disabled', esc_html__( 'Webmentions are disabled for this post', 'webmention' ), array( 'status' => 400 ) );
+		if ( ! \webmentions_open( $comment_post_id ) ) {
+			return new \WP_Error( 'webmentions_disabled', \esc_html__( 'Webmentions are disabled for this post', 'webmention' ), array( 'status' => 400 ) );
 		}
 
-		$post = get_post( $comment_post_id );
+		$post = \get_post( $comment_post_id );
 		if ( ! $post ) {
-			return new WP_Error( 'target_not_valid', esc_html__( 'Target is not a valid post', 'webmention' ), array( 'status' => 400 ) );
+			return new \WP_Error( 'target_not_valid', \esc_html__( 'Target is not a valid post', 'webmention' ), array( 'status' => 400 ) );
 		}
 
 		// In the event of async processing this needs to be stored here as it might not be available
 		// later.
 		$comment_meta             = array();
-		$comment_author_ip        = preg_replace( '/[^0-9a-fA-F:., ]/', '', $_SERVER['REMOTE_ADDR'] );
+		$comment_author_ip        = \preg_replace( '/[^0-9a-fA-F:., ]/', '', $_SERVER['REMOTE_ADDR'] );
 		$comment_agent            = isset( $_SERVER['HTTP_USER_AGENT'] ) ? $_SERVER['HTTP_USER_AGENT'] : '';
-		$comment_date             = current_time( 'mysql' );
-		$comment_date_gmt         = current_time( 'mysql', 1 );
+		$comment_date             = \current_time( 'mysql' );
+		$comment_date_gmt         = \current_time( 'mysql', 1 );
 		$comment_meta['protocol'] = 'webmention';
 
 		if ( $vouch ) {
 			// If there is a vouch pass it along
-			$vouch = urldecode( $vouch );
+			$vouch = \urldecode( $vouch );
 			// Safely store a version of the data
-			$comment_meta['webmention_vouch_url'] = esc_url_raw( $vouch );
+			$comment_meta['webmention_vouch_url'] = \esc_url_raw( $vouch );
 		}
 
 		// change this if your theme can't handle the Webmentions comment type
 		$comment_type = WEBMENTION_COMMENT_TYPE;
 
-		$commentdata = compact( 'comment_type', 'comment_agent', 'comment_date', 'comment_date_gmt', 'comment_meta', 'source', 'target', 'vouch' );
+		$commentdata = \compact( 'comment_type', 'comment_agent', 'comment_date', 'comment_date_gmt', 'comment_meta', 'source', 'target', 'vouch' );
 
 		$commentdata['comment_post_ID']   = $comment_post_id;
 		$commentdata['comment_author_IP'] = $comment_author_ip;
 		// Set Comment Author URL to Source
-		$commentdata['comment_author_url'] = esc_url_raw( $commentdata['source'] );
+		$commentdata['comment_author_url'] = \esc_url_raw( $commentdata['source'] );
 		// Save Source to Meta to Allow Author URL to be Changed and Parsed
 		$commentdata['comment_meta']['webmention_source_url'] = $commentdata['comment_author_url'];
 
-		$fragment = wp_parse_url( $commentdata['target'], PHP_URL_FRAGMENT );
+		$fragment = \wp_parse_url( $commentdata['target'], PHP_URL_FRAGMENT );
 		if ( ! empty( $fragment ) ) {
 			$commentdata['comment_meta']['webmention_target_fragment'] = $fragment;
 		}
@@ -332,11 +327,11 @@ class Receiver {
 
 		$commentdata['comment_parent'] = '';
 		// check if there is a parent comment
-		$query_string = wp_parse_url( $commentdata['target'], PHP_URL_QUERY );
+		$query_string = \wp_parse_url( $commentdata['target'], PHP_URL_QUERY );
 		if ( $query_string ) {
 			$query_array = array();
-			parse_str( $query_string, $query_array );
-			if ( isset( $query_array['replytocom'] ) && get_comment( $query_array['replytocom'] ) ) {
+			\parse_str( $query_string, $query_array );
+			if ( isset( $query_array['replytocom'] ) && \get_comment( $query_array['replytocom'] ) ) {
 				$commentdata['comment_parent'] = $query_array['replytocom'];
 			}
 		}
@@ -345,9 +340,9 @@ class Receiver {
 		$commentdata['comment_author_email'] = '';
 
 		// Define WEBMENTION_PROCESS_TYPE as true if you want to define an asynchronous handler
-		if ( WEBMENTION_PROCESS_TYPE_ASYNC === get_webmention_process_type() ) {
+		if ( WEBMENTION_PROCESS_TYPE_ASYNC === \get_webmention_process_type() ) {
 			// Schedule an action a random period of time in the next 2 minutes to handle Webmentions.
-			wp_schedule_single_event( time() + wp_rand( 0, 120 ), 'webmention_process_schedule', array( $commentdata ) );
+			\wp_schedule_single_event( \time() + \wp_rand( 0, 120 ), 'webmention_process_schedule', array( $commentdata ) );
 
 			// Return the source and target and the 202 Message
 			$return = array(
@@ -355,10 +350,10 @@ class Receiver {
 				'source'  => $commentdata['source'],
 				'target'  => $commentdata['target'],
 				'code'    => 'scheduled',
-				'message' => apply_filters( 'webmention_schedule_message', esc_html__( 'Webmention is scheduled', 'webmention' ) ),
+				'message' => \apply_filters( 'webmention_schedule_message', \esc_html__( 'Webmention is scheduled', 'webmention' ) ),
 			);
 
-			return new WP_REST_Response( $return, 202 );
+			return new \WP_REST_Response( $return, 202 );
 		}
 
 		return self::process( $commentdata );
@@ -369,7 +364,7 @@ class Receiver {
 	 *
 	 * @param array $commentdata The comment data.
 	 *
-	 * @return WP_REST_Response|WP_Error The response or an error.
+	 * @return \WP_REST_Response|\WP_Error The response or an error.
 	 */
 	public static function process( $commentdata ) {
 		/**
@@ -379,11 +374,11 @@ class Receiver {
 		 *
 		 * @param array $commentdata
 		 *
-		 * @return array|null|WP_Error $commentdata The Filtered Comment Array or a WP_Error object.
+		 * @return array|null|\WP_Error $commentdata The Filtered Comment Array or a WP_Error object.
 		 */
-		$commentdata = apply_filters( 'webmention_comment_data', $commentdata );
+		$commentdata = \apply_filters( 'webmention_comment_data', $commentdata );
 
-		if ( ! $commentdata || is_wp_error( $commentdata ) ) {
+		if ( ! $commentdata || \is_wp_error( $commentdata ) ) {
 			/**
 			 * Fires if Error is Returned from Filter.
 			 *
@@ -391,7 +386,7 @@ class Receiver {
 			 *
 			 * @param array $commentdata
 			 */
-			do_action( 'webmention_data_error', $commentdata );
+			\do_action( 'webmention_data_error', $commentdata );
 
 			return $commentdata;
 		}
@@ -409,54 +404,54 @@ class Receiver {
 			 *
 			 * @param array $commentdata
 			 */
-			do_action( 'webmention_target_updated_notification', $commentdata );
+			\do_action( 'webmention_target_updated_notification', $commentdata );
 
 			// Still return that it was successful
 			$return = array(
 				'source'  => $commentdata['source'],
 				'target'  => $commentdata['target'],
 				'code'    => 'success',
-				'message' => apply_filters( 'webmention_success_message', esc_html__( 'Thank you! Your Webmention has been received.', 'webmention' ) ),
+				'message' => \apply_filters( 'webmention_success_message', \esc_html__( 'Thank you! Your Webmention has been received.', 'webmention' ) ),
 			);
-			return new WP_REST_Response( $return, 200 );
+			return new \WP_REST_Response( $return, 200 );
 		}
 
 		/*
 		 * Rejects Adding Non-Registered Webmention Comment Types. Ensures any plugins that add extra handling register their comment types.
 		 */
-		if ( ! is_registered_webmention_comment_type( $commentdata['comment_type'] ) ) {
+		if ( ! \is_registered_webmention_comment_type( $commentdata['comment_type'] ) ) {
 			/**
 			 * Fires if an Unregistered Comment Type is About to Be Added
 			 *
 			 * @param array $commentdata
 			 */
-			do_action( 'webmention_unknown_type', $commentdata );
-			return new WP_Error( 'webmention_unknown_type', __( 'Unknown Webmention Type', 'webmention' ), $commentdata );
+			\do_action( 'webmention_unknown_type', $commentdata );
+			return new \WP_Error( 'webmention_unknown_type', \__( 'Unknown Webmention Type', 'webmention' ), $commentdata );
 		}
 
 		// disable flood control
-		remove_action( 'check_comment_flood', 'check_comment_flood_db', 10 );
+		\remove_action( 'check_comment_flood', 'check_comment_flood_db', 10 );
 
 		// if the comment ID is set, the Webmention already exists and will be updated
 		$is_update = ! empty( $commentdata['comment_ID'] );
 
 		// update or save webmention
 		if ( ! $is_update ) {
-			if ( ! is_array( $commentdata['comment_meta'] ) ) {
+			if ( ! \is_array( $commentdata['comment_meta'] ) ) {
 				$commentdata['comment_meta'] = array();
 			}
 
 			// save comment but remove content filtering because we filter our own content
-			remove_filter( 'pre_comment_content', 'wp_filter_post_kses' );
-			remove_filter( 'pre_comment_content', 'wp_filter_kses' );
+			\remove_filter( 'pre_comment_content', 'wp_filter_post_kses' );
+			\remove_filter( 'pre_comment_content', 'wp_filter_kses' );
 
-			$commentdata['comment_ID'] = wp_new_comment( $commentdata, true );
+			$commentdata['comment_ID'] = \wp_new_comment( $commentdata, true );
 
 			// restore filter after add
-			if ( current_user_can( 'unfiltered_html' ) ) {
-				add_filter( 'pre_comment_content', 'wp_filter_post_kses' );
+			if ( \current_user_can( 'unfiltered_html' ) ) {
+				\add_filter( 'pre_comment_content', 'wp_filter_post_kses' );
 			} else {
-				add_filter( 'pre_comment_content', 'wp_filter_kses' );
+				\add_filter( 'pre_comment_content', 'wp_filter_kses' );
 			}
 
 			/**
@@ -467,10 +462,10 @@ class Receiver {
 			 * @param int $comment_ID Comment ID.
 			 * @param array $commentdata Comment Array.
 			 */
-			do_action( 'webmention_post', $commentdata['comment_ID'], $commentdata );
+			\do_action( 'webmention_post', $commentdata['comment_ID'], $commentdata );
 		} else {
 			// update comment
-			wp_update_comment( $commentdata );
+			\wp_update_comment( $commentdata );
 			/**
 			 * Fires after a webmention is updated in the database.
 			 *
@@ -479,15 +474,15 @@ class Receiver {
 			 * @param int   $comment_ID The comment ID.
 			 * @param array $data       Comment data.
 			 */
-			do_action( 'edit_webmention', $commentdata['comment_ID'], $commentdata );
+			\do_action( 'edit_webmention', $commentdata['comment_ID'], $commentdata );
 		}
 
-		if ( is_wp_error( $commentdata['comment_ID'] ) ) {
+		if ( \is_wp_error( $commentdata['comment_ID'] ) ) {
 			return $commentdata['comment_ID'];
 		}
 
 		// re-add flood control
-		add_action( 'check_comment_flood', 'check_comment_flood_db', 10, 4 );
+		\add_action( 'check_comment_flood', 'check_comment_flood_db', 10, 4 );
 
 		if ( $is_update ) {
 			/**
@@ -495,26 +490,26 @@ class Receiver {
 			 *
 			 * @param string $message The update message.
 			 */
-			$message = apply_filters( 'webmention_update_message', esc_html__( 'You already sent a Webmention for this target. The existing Webmention has been updated.', 'webmention' ) );
+			$message = \apply_filters( 'webmention_update_message', \esc_html__( 'You already sent a Webmention for this target. The existing Webmention has been updated.', 'webmention' ) );
 		} else {
 			/**
 			 * Filters the message that is returned when a Webmention was received successfully.
 			 *
 			 * @param string $message The success message.
 			 */
-			$message = apply_filters( 'webmention_success_message', esc_html__( 'Thank you! Your Webmention has been received.', 'webmention' ) );
+			$message = \apply_filters( 'webmention_success_message', \esc_html__( 'Thank you! Your Webmention has been received.', 'webmention' ) );
 		}
 
 		// Return select data
 		$return = array(
-			'link'    => get_comment_link( $commentdata['comment_ID'] ),
+			'link'    => \get_comment_link( $commentdata['comment_ID'] ),
 			'source'  => $commentdata['source'],
 			'target'  => $commentdata['target'],
 			'code'    => 'success',
 			'message' => $message,
 		);
 
-		return new WP_REST_Response( $return, 200 );
+		return new \WP_REST_Response( $return, 200 );
 	}
 
 	public static function request_parameters() {
@@ -548,7 +543,7 @@ class Receiver {
 	 *     $target
 	 * }
 	 *
-	 * @return array|WP_Error $data Return Error Object or array with added fields {
+	 * @return array|\WP_Error $data Return Error Object or array with added fields {
 	 *     $remote_source
 	 *     $remote_source_original
 	 *     $content_type
@@ -557,21 +552,21 @@ class Receiver {
 	 * @uses apply_filters calls "http_headers_useragent" on the user agent
 	 */
 	public static function webmention_verify( $data ) {
-		if ( ! $data || is_wp_error( $data ) ) {
+		if ( ! $data || \is_wp_error( $data ) ) {
 			return $data;
 		}
 
-		if ( ! is_array( $data ) || empty( $data ) ) {
-			return new WP_Error( 'invalid_data', esc_html__( 'Invalid data passed', 'webmention' ), array( 'status' => 500 ) );
+		if ( ! \is_array( $data ) || empty( $data ) ) {
+			return new \WP_Error( 'invalid_data', \esc_html__( 'Invalid data passed', 'webmention' ), array( 'status' => 500 ) );
 		}
 
 		$response = Request::get( $data['source'] );
 
-		if ( is_wp_error( $response ) ) {
+		if ( \is_wp_error( $response ) ) {
 			// Pass the comment data along, so that handlers of `webmention_data_error`,
 			// like `self::delete()`, can find the comment the failed source belongs to.
 			$error_data = $response->get_error_data();
-			$error_data = is_array( $error_data ) ? $error_data : array();
+			$error_data = \is_array( $error_data ) ? $error_data : array();
 
 			$error_data['data'] = $data;
 
@@ -581,9 +576,9 @@ class Receiver {
 		}
 
 		// check if source really links to target
-		if ( ! strpos(
-			htmlspecialchars_decode( $response->get_body() ),
-			str_replace(
+		if ( ! \strpos(
+			\htmlspecialchars_decode( $response->get_body() ),
+			\str_replace(
 				array(
 					'http://www.',
 					'http://',
@@ -591,12 +586,12 @@ class Receiver {
 					'https://',
 				),
 				'',
-				untrailingslashit( preg_replace( '/#.*/', '', $data['target'] ) )
+				\untrailingslashit( \preg_replace( '/#.*/', '', $data['target'] ) )
 			)
 		) ) {
-			return new WP_Error(
+			return new \WP_Error(
 				'target_not_found',
-				esc_html__( 'Cannot find target link', 'webmention' ),
+				\esc_html__( 'Cannot find target link', 'webmention' ),
 				array(
 					'status' => 400,
 					'data'   => $data,
@@ -604,17 +599,17 @@ class Receiver {
 			);
 		}
 
-		if ( ! function_exists( 'wp_kses_post' ) ) {
+		if ( ! \function_exists( 'wp_kses_post' ) ) {
 			include_once ABSPATH . 'wp-includes/kses.php';
 		}
 
 		$commentdata = array(
 			'content_type'           => $response->get_content_type(),
 			'remote_source_original' => $response->get_body(),
-			'remote_source'          => webmention_sanitize_html( $response->get_body() ),
+			'remote_source'          => \webmention_sanitize_html( $response->get_body() ),
 		);
 
-		return array_merge( $commentdata, $data );
+		return \array_merge( $commentdata, $data );
 	}
 
 	/**
@@ -630,7 +625,7 @@ class Receiver {
 			return $dupe_id;
 		}
 
-		$comment_dupe = get_comment( $dupe_id, ARRAY_A );
+		$comment_dupe = \get_comment( $dupe_id, ARRAY_A );
 
 		if ( $comment_dupe['comment_post_ID'] === $commentdata['comment_post_ID'] ) {
 			return $dupe_id;
@@ -651,16 +646,16 @@ class Receiver {
 	 * @return array|null the dupe or null
 	 */
 	public static function check_dupes( $commentdata ) {
-		if ( ! $commentdata || is_wp_error( $commentdata ) ) {
+		if ( ! $commentdata || \is_wp_error( $commentdata ) ) {
 			return $commentdata;
 		}
 
 		// This check should never be tripped as all current webmentions should have the source url property.
-		if ( ! array_key_exists( 'comment_meta', $commentdata ) && ! array_key_exists( 'webmention_source_url', $commentdata['comment_meta'] ) ) {
+		if ( ! \array_key_exists( 'comment_meta', $commentdata ) && ! \array_key_exists( 'webmention_source_url', $commentdata['comment_meta'] ) ) {
 			return $commentdata;
 		}
 
-		$fragment = wp_parse_url( $commentdata['target'], PHP_URL_FRAGMENT );
+		$fragment = \wp_parse_url( $commentdata['target'], PHP_URL_FRAGMENT );
 		// Meta Query for searching for the URL
 		$meta_query = array(
 			'relation' => 'OR',
@@ -709,7 +704,7 @@ class Receiver {
 			);
 		}
 
-		$comments = get_comments( $args );
+		$comments = \get_comments( $args );
 		// check result
 		if ( ! empty( $comments ) ) {
 			$comment                         = $comments[0];
@@ -730,13 +725,13 @@ class Receiver {
 	 * @return array the filtered comment-data
 	 */
 	public static function default_commentdata( $commentdata ) {
-		if ( ! $commentdata || is_wp_error( $commentdata ) ) {
+		if ( ! $commentdata || \is_wp_error( $commentdata ) ) {
 			return $commentdata;
 		}
 
 		$response = Request::get( $commentdata['source'] );
 
-		if ( ! $response || is_wp_error( $response ) ) {
+		if ( ! $response || \is_wp_error( $response ) ) {
 			return $response;
 		}
 
@@ -744,21 +739,21 @@ class Receiver {
 		$item    = $handler->parse_aggregated( $response, $commentdata['target'] );
 
 		if ( ! $item->verify() ) {
-			return new WP_Error( 'incomplete_item', __( 'Not enough data available', 'webmention' ) );
+			return new \WP_Error( 'incomplete_item', \__( 'Not enough data available', 'webmention' ) );
 		}
 
 		$commentdata_array = $item->to_commentdata_array();
 
-		return array_replace_recursive( $commentdata, $commentdata_array );
+		return \array_replace_recursive( $commentdata, $commentdata_array );
 	}
 
 	/**
 	 * Delete comment if source returns error 404, 410 or 451
 	 *
-	 * @param WP_Error $error
+	 * @param \WP_Error $error
 	 */
 	public static function delete( $error ) {
-		$error_codes = apply_filters(
+		$error_codes = \apply_filters(
 			'webmention_supported_delete_codes',
 			array(
 				'resource_not_found',
@@ -767,11 +762,11 @@ class Receiver {
 			)
 		);
 
-		if ( ! is_wp_error( $error ) ) {
+		if ( ! \is_wp_error( $error ) ) {
 			return;
 		}
 
-		if ( ! in_array( $error->get_error_code(), $error_codes, true ) ) {
+		if ( ! \in_array( $error->get_error_code(), $error_codes, true ) ) {
 			return;
 		}
 
@@ -781,35 +776,35 @@ class Receiver {
 		// itself for errors raised outside of `self::webmention_verify()`.
 		$commentdata = isset( $error_data['data'] ) ? $error_data['data'] : $error_data;
 
-		if ( ! is_array( $commentdata ) || empty( $commentdata['comment_meta']['webmention_source_url'] ) ) {
+		if ( ! \is_array( $commentdata ) || empty( $commentdata['comment_meta']['webmention_source_url'] ) ) {
 			return;
 		}
 
 		$commentdata = self::check_dupes( $commentdata );
 
 		if ( isset( $commentdata['comment_ID'] ) ) {
-			wp_delete_comment( $commentdata['comment_ID'] );
+			\wp_delete_comment( $commentdata['comment_ID'] );
 		}
 	}
 
 	/**
 	 * Use the approved check function to approve a comment if the source domain is on the approve list.
 	 *
-	 * @param int|string/WP_Error $approved The approval status. Accepts 1, 0, spam, or WP_Error.
-	 * @param array               $commentdata
+	 * @param int|string/\WP_Error $approved The approval status. Accepts 1, 0, spam, or WP_Error.
+	 * @param array                $commentdata
 	 *
 	 * @return array $commentdata
 	 */
 	public static function auto_approve( $approved, $commentdata ) {
-		if ( is_wp_error( $approved ) ) {
+		if ( \is_wp_error( $approved ) ) {
 			return $approved;
 		}
 		// Exit if there is no source to investigate
-		if ( ! array_key_exists( 'source', $commentdata ) ) {
+		if ( ! \array_key_exists( 'source', $commentdata ) ) {
 			return $approved;
 		}
-		if ( array_key_exists( 'comment_meta', $commentdata ) ) {
-			if ( ! array_key_exists( 'protocol', $commentdata['comment_meta'] ) || 'webmention' !== $commentdata['comment_meta']['protocol'] ) {
+		if ( \array_key_exists( 'comment_meta', $commentdata ) ) {
+			if ( ! \array_key_exists( 'protocol', $commentdata['comment_meta'] ) || 'webmention' !== $commentdata['comment_meta']['protocol'] ) {
 				return $approved;
 			}
 		}
@@ -829,18 +824,18 @@ class Receiver {
 	 * @return boolean
 	 */
 	public static function is_source_allowed( $url ) {
-		$approvelist = get_webmention_approve_domains();
-		$host        = webmention_extract_domain( $url );
+		$approvelist = \get_webmention_approve_domains();
+		$host        = \webmention_extract_domain( $url );
 		if ( empty( $approvelist ) ) {
 			return false;
 		}
 
 		foreach ( (array) $approvelist as $domain ) {
-			$domain = trim( $domain );
+			$domain = \trim( $domain );
 			if ( empty( $domain ) ) {
 				continue;
 			}
-			if ( 0 === strcasecmp( $domain, $host ) ) {
+			if ( 0 === \strcasecmp( $domain, $host ) ) {
 				return true;
 			}
 		}

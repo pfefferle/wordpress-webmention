@@ -80,7 +80,7 @@ class Webmention {
 		$this->add_post_type_support();
 
 		// Load language files.
-		load_plugin_textdomain( self::TEXT_DOMAIN, false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+		\load_plugin_textdomain( self::TEXT_DOMAIN, false, \dirname( \plugin_basename( __FILE__ ) ) . '/languages' );
 
 		$this->initialized = true;
 	}
@@ -117,13 +117,13 @@ class Webmention {
 		// initialize Webmention Discovery.
 		\add_action( 'init', array( Discovery::class, 'init' ) );
 
-		if ( site_supports_blocks() ) {
+		if ( \site_supports_blocks() ) {
 			// initialize Webmention Bloks.
 			\add_action( 'init', array( Block::class, 'init' ) );
 		}
 
 		// load local avatar store.
-		if ( 1 === (int) get_option( 'webmention_avatar_store_enable', 0 ) ) {
+		if ( 1 === (int) \get_option( 'webmention_avatar_store_enable', 0 ) ) {
 			\add_action( 'init', array( Avatar_Store::class, 'init' ) );
 		}
 
@@ -155,10 +155,10 @@ class Webmention {
 	 */
 	public function add_post_type_support() {
 		// Add support for Webmentions to custom post types.
-		$post_types = get_option( 'webmention_support_post_types', $this->default_post_types ) ? get_option( 'webmention_support_post_types', $this->default_post_types ) : array();
+		$post_types = \get_option( 'webmention_support_post_types', $this->default_post_types ) ? \get_option( 'webmention_support_post_types', $this->default_post_types ) : array();
 
 		foreach ( $post_types as $post_type ) {
-			add_post_type_support( $post_type, 'webmentions' );
+			\add_post_type_support( $post_type, 'webmentions' );
 		}
 	}
 
@@ -192,7 +192,7 @@ class Webmention {
 	 * the reaction list and post content that contains an RSVP.
 	 */
 	public function register_styles() {
-		wp_register_style( self::TEXT_DOMAIN, WEBMENTION_PLUGIN_URL . 'assets/css/webmention.css', array(), $this->get_version() );
+		\wp_register_style( self::TEXT_DOMAIN, WEBMENTION_PLUGIN_URL . 'assets/css/webmention.css', array(), $this->get_version() );
 	}
 
 	/**
@@ -203,8 +203,8 @@ class Webmention {
 	 * @return string The unchanged post content.
 	 */
 	public function enqueue_rsvp_style( $content ) {
-		if ( str_contains( $content, 'p-rsvp' ) ) {
-			wp_enqueue_style( self::TEXT_DOMAIN );
+		if ( \str_contains( $content, 'p-rsvp' ) ) {
+			\wp_enqueue_style( self::TEXT_DOMAIN );
 		}
 
 		return $content;
@@ -222,7 +222,7 @@ class Webmention {
 		$meta_keys = array( 'webmentions_disabled', 'webmentions_disabled_pings' );
 
 		if ( \in_array( $meta_key, $meta_keys, true ) && empty( $meta_value ) ) {
-			if ( 'update_post_metadata' === current_action() ) {
+			if ( 'update_post_metadata' === \current_action() ) {
 				\delete_post_meta( $object_id, $meta_key );
 			}
 

@@ -36,7 +36,7 @@ class Block {
 	 * @return string[] The filtered hooked block types.
 	 */
 	public static function hooked_block_types( $hooked_block_types ) {
-		if ( webmention_use_block_hooks() ) {
+		if ( \webmention_use_block_hooks() ) {
 			return $hooked_block_types;
 		}
 
@@ -50,14 +50,14 @@ class Block {
 		// Check for our supported post types.
 		$current_screen = \get_current_screen();
 		$ap_post_types  = \get_post_types_by_support( 'webmentions' );
-		if ( ! $current_screen || ! in_array( $current_screen->post_type, $ap_post_types, true ) ) {
+		if ( ! $current_screen || ! \in_array( $current_screen->post_type, $ap_post_types, true ) ) {
 			return;
 		}
 
 		// Enqueue the main editor plugin.
 		$asset_data = include WEBMENTION_PLUGIN_DIR . 'build/editor-plugin/plugin.asset.php';
-		$plugin_url = plugins_url( 'build/editor-plugin/plugin.js', WEBMENTION_PLUGIN_FILE );
-		wp_enqueue_script( 'webmention-block-editor', $plugin_url, $asset_data['dependencies'], $asset_data['version'], true );
+		$plugin_url = \plugins_url( 'build/editor-plugin/plugin.js', WEBMENTION_PLUGIN_FILE );
+		\wp_enqueue_script( 'webmention-block-editor', $plugin_url, $asset_data['dependencies'], $asset_data['version'], true );
 
 		// Enqueue the reaction links extension.
 		self::enqueue_reaction_links_assets();
@@ -72,23 +72,23 @@ class Block {
 	public static function enqueue_reaction_links_assets() {
 		$asset_file = WEBMENTION_PLUGIN_DIR . 'build/reaction-links/index.asset.php';
 
-		if ( ! file_exists( $asset_file ) ) {
+		if ( ! \file_exists( $asset_file ) ) {
 			return;
 		}
 
 		$asset_data = include $asset_file;
 
-		wp_enqueue_script(
+		\wp_enqueue_script(
 			'webmention-reaction-links',
-			plugins_url( 'build/reaction-links/index.js', WEBMENTION_PLUGIN_FILE ),
+			\plugins_url( 'build/reaction-links/index.js', WEBMENTION_PLUGIN_FILE ),
 			$asset_data['dependencies'],
 			$asset_data['version'],
 			true
 		);
 
-		wp_enqueue_style(
+		\wp_enqueue_style(
 			'webmention-reaction-links',
-			plugins_url( 'build/reaction-links/index.css', WEBMENTION_PLUGIN_FILE ),
+			\plugins_url( 'build/reaction-links/index.css', WEBMENTION_PLUGIN_FILE ),
 			array(),
 			$asset_data['version']
 		);
@@ -100,23 +100,23 @@ class Block {
 	public static function enqueue_rsvp_assets() {
 		$asset_file = WEBMENTION_PLUGIN_DIR . 'build/rsvp/index.asset.php';
 
-		if ( ! file_exists( $asset_file ) ) {
+		if ( ! \file_exists( $asset_file ) ) {
 			return;
 		}
 
 		$asset_data = include $asset_file;
 
-		wp_enqueue_script(
+		\wp_enqueue_script(
 			'webmention-rsvp',
-			plugins_url( 'build/rsvp/index.js', WEBMENTION_PLUGIN_FILE ),
+			\plugins_url( 'build/rsvp/index.js', WEBMENTION_PLUGIN_FILE ),
 			$asset_data['dependencies'],
 			$asset_data['version'],
 			true
 		);
 
-		wp_enqueue_style(
+		\wp_enqueue_style(
 			'webmention-rsvp',
-			plugins_url( 'build/rsvp/index.css', WEBMENTION_PLUGIN_FILE ),
+			\plugins_url( 'build/rsvp/index.css', WEBMENTION_PLUGIN_FILE ),
 			array(),
 			$asset_data['version']
 		);
@@ -133,18 +133,18 @@ class Block {
 	 */
 	public static function enqueue_block_assets() {
 		// The front end enqueues this stylesheet where Webmention markup renders.
-		if ( ! is_admin() ) {
+		if ( ! \is_admin() ) {
 			return;
 		}
 
 		$current_screen = \get_current_screen();
 		$post_types     = \get_post_types_by_support( 'webmentions' );
 
-		if ( ! $current_screen || ! in_array( $current_screen->post_type, $post_types, true ) ) {
+		if ( ! $current_screen || ! \in_array( $current_screen->post_type, $post_types, true ) ) {
 			return;
 		}
 
-		wp_enqueue_style(
+		\wp_enqueue_style(
 			'webmention',
 			WEBMENTION_PLUGIN_URL . 'assets/css/webmention.css',
 			array(),

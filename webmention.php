@@ -58,7 +58,7 @@ function version() {
 function activation() {
 	\Webmention\Upgrade::maybe_upgrade();
 }
-register_activation_hook( __FILE__, '\Webmention\activation' );
+\register_activation_hook( __FILE__, '\Webmention\activation' );
 
 /**
  * `get_plugin_data` wrapper

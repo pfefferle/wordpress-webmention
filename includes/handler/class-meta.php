@@ -2,8 +2,6 @@
 
 namespace Webmention\Handler;
 
-use DOMXPath;
-use WP_Error;
 use Webmention\Response;
 
 /**
@@ -24,16 +22,16 @@ class Meta extends Base {
 	 * @param Webmention\Response $response Response Object.
 	 * @param string $target_url The target URL
 	 *
-	 * @return WP_Error|true Return error or true if successful.
+	 * @return \WP_Error|true Return error or true if successful.
 	 */
 	public function parse( Response $response, $target_url ) {
 		$dom = $response->get_dom_document();
 
-		if ( is_wp_error( $dom ) ) {
+		if ( \is_wp_error( $dom ) ) {
 			return $dom;
 		}
 
-		$xpath = new DOMXPath( $dom );
+		$xpath = new \DOMXPath( $dom );
 
 		$meta = array();
 
@@ -49,7 +47,7 @@ class Meta extends Base {
 			$meta_value = $tag->getAttribute( 'content' );
 
 			// Sanity check. $key is usually things like 'title', 'description', 'keywords', etc.
-			if ( strlen( $meta_name ) > 200 ) {
+			if ( \strlen( $meta_name ) > 200 ) {
 				continue;
 			}
 
@@ -63,7 +61,7 @@ class Meta extends Base {
 		$title = $xpath->query( '//title' )->item( 0 );
 
 		if ( $title ) {
-			$this->webmention_item->add_name( trim( $title->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+			$this->webmention_item->add_name( \trim( $title->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 		}
 
 		$this->webmention_item->add_site_icon( $this->get_icon( $xpath, $response->get_url() ) );
@@ -90,41 +88,41 @@ class Meta extends Base {
 
 		foreach ( $mapping as $key => $values ) {
 			foreach ( $values as $value ) {
-				if ( array_key_exists( $value, $meta ) ) {
+				if ( \array_key_exists( $value, $meta ) ) {
 					$this->webmention_item->add( $key, $meta[ $value ] );
 					break;
 				}
 			}
 		}
 
-		$this->webmention_item->add_meta( apply_filters( 'webmention_handler_meta_set_properties', array(), $this ) );
+		$this->webmention_item->add_meta( \apply_filters( 'webmention_handler_meta_set_properties', array(), $this ) );
 	}
 
 	/**
 	 * Returns the icon of a page: the Apple touch icon, otherwise the largest icon.
 	 *
-	 * @param DOMXPath $xpath The page.
-	 * @param string   $url   The URL of the page.
+	 * @param \DOMXPath $xpath The page.
+	 * @param string    $url   The URL of the page.
 	 *
 	 * @return string The icon URL or an empty string.
 	 */
-	protected function get_icon( DOMXPath $xpath, $url ) {
+	protected function get_icon( \DOMXPath $xpath, $url ) {
 		$icon = '';
 		$best = array( false, -1 );
 
 		foreach ( $xpath->query( '//link[@rel and @href]' ) as $link ) {
-			$rels = preg_split( '/\s+/', strtolower( trim( $link->getAttribute( 'rel' ) ) ) );
+			$rels = \preg_split( '/\s+/', \strtolower( \trim( $link->getAttribute( 'rel' ) ) ) );
 
-			if ( ! array_intersect( array( 'icon', 'apple-touch-icon', 'apple-touch-icon-precomposed' ), $rels ) ) {
+			if ( ! \array_intersect( array( 'icon', 'apple-touch-icon', 'apple-touch-icon-precomposed' ), $rels ) ) {
 				continue;
 			}
 
 			// The largest declared size, for example "192x192"; icons without a size count as 0.
-			preg_match_all( '/(\d+)x\d+/i', $link->getAttribute( 'sizes' ), $sizes );
-			$size = $sizes[1] ? max( array_map( 'intval', $sizes[1] ) ) : 0;
+			\preg_match_all( '/(\d+)x\d+/i', $link->getAttribute( 'sizes' ), $sizes );
+			$size = $sizes[1] ? \max( \array_map( 'intval', $sizes[1] ) ) : 0;
 
 			// Apple touch icons are made to be shown at avatar size, so they beat every other icon.
-			$rank = array( ! in_array( 'icon', $rels, true ), $size );
+			$rank = array( ! \in_array( 'icon', $rels, true ), $size );
 
 			if ( $rank > $best ) {
 				$best = $rank;
@@ -136,6 +134,6 @@ class Meta extends Base {
 			return '';
 		}
 
-		return esc_url_raw( \WP_Http::make_absolute_url( $icon, $url ), array( 'http', 'https' ) );
+		return \esc_url_raw( \WP_Http::make_absolute_url( $icon, $url ), array( 'http', 'https' ) );
 	}
 }
