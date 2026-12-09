@@ -443,6 +443,69 @@ class Test_Sender extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Returns the links the sender extracts from a post containing a link and an image.
+	 *
+	 * @return array The extracted URLs.
+	 */
+	private function get_extracted_links_for_media_post() {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_content' => '<a href="https://example.com/page">Example</a> <img src="https://example.com/image.jpg" />',
+			)
+		);
+
+		$links   = array();
+		$capture = function ( $urls ) use ( &$links ) {
+			$links = $urls;
+			// Return no targets, so nothing is sent.
+			return array();
+		};
+
+		add_filter( 'webmention_links', $capture );
+		Sender::send_webmentions( $post_id );
+		remove_filter( 'webmention_links', $capture );
+
+		return $links;
+	}
+
+	/**
+	 * Test that media links are not mentioned by default.
+	 */
+	public function test_send_webmentions_skips_media_links_by_default() {
+		delete_option( 'webmention_disable_media_mentions' );
+
+		$links = $this->get_extracted_links_for_media_post();
+
+		$this->assertContains( 'https://example.com/page', $links );
+		$this->assertNotContains( 'https://example.com/image.jpg', $links );
+	}
+
+	/**
+	 * Test that media links are not mentioned when the setting is enabled.
+	 */
+	public function test_send_webmentions_skips_media_links_when_disabled() {
+		update_option( 'webmention_disable_media_mentions', '1' );
+
+		$links = $this->get_extracted_links_for_media_post();
+
+		$this->assertContains( 'https://example.com/page', $links );
+		$this->assertNotContains( 'https://example.com/image.jpg', $links );
+	}
+
+	/**
+	 * Test that media links are mentioned when the "disable media mentions" setting is off.
+	 */
+	public function test_send_webmentions_includes_media_links_when_enabled() {
+		// An unticked checkbox is stored as an empty value.
+		update_option( 'webmention_disable_media_mentions', '' );
+
+		$links = $this->get_extracted_links_for_media_post();
+
+		$this->assertContains( 'https://example.com/page', $links );
+		$this->assertContains( 'https://example.com/image.jpg', $links );
+	}
+
+	/**
 	 * Tear down test.
 	 */
 	public function tear_down() {
