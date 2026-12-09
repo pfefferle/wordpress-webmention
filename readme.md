@@ -5,7 +5,7 @@
 - Tags: webmention, pingback, trackback, linkback, indieweb
 - Requires at least: 6.2
 - Tested up to: 7.2
-- Stable tag: 5.12.0
+- Stable tag: 5.12.1
 - Requires PHP: 7.4
 - License: MIT
 - License URI: https://opensource.org/licenses/MIT
@@ -118,6 +118,12 @@ While not all display options can be settings, we are looking to provide some si
 ## Changelog
 
 Project and support maintained on github at [pfefferle/wordpress-webmention](https://github.com/pfefferle/wordpress-webmention).
+
+### 5.12.1
+
+* Fix the "Disable sending Webmentions for media links" setting, it was ignored and media links were never sent. Sites that have the box unticked now send Webmentions for media links, props @deshabhishek007
+* Strip HTML from the title of facepile avatars, the tooltip showed the markup of the comment text, props @snarfed
+* Update dependencies
 
 ### 5.12.0
 
