@@ -16,7 +16,7 @@ class Upgrade {
 	 * Initialize the upgrade class.
 	 */
 	public static function init() {
-		add_action( 'init', array( self::class, 'maybe_upgrade' ) );
+		\add_action( 'init', array( self::class, 'maybe_upgrade' ) );
 	}
 
 	/**
@@ -25,7 +25,7 @@ class Upgrade {
 	 * @return int
 	 */
 	public static function get_version() {
-		return get_option( 'webmention_db_version', 0 );
+		return \get_option( 'webmention_db_version', 0 );
 	}
 
 	/**
@@ -104,13 +104,13 @@ class Upgrade {
 
 		$version_from_db = self::get_version();
 
-		if ( version_compare( $version_from_db, '1.0.0', '<' ) ) {
+		if ( \version_compare( $version_from_db, '1.0.0', '<' ) ) {
 			self::migrate_to_1_0_0();
 		}
-		if ( version_compare( $version_from_db, '1.0.1', '<' ) ) {
+		if ( \version_compare( $version_from_db, '1.0.1', '<' ) ) {
 			self::migrate_to_1_0_1();
 		}
-		if ( version_compare( $version_from_db, '5.11.1', '<' ) ) {
+		if ( \version_compare( $version_from_db, '5.11.1', '<' ) ) {
 			self::migrate_to_5_11_1();
 		}
 
@@ -189,7 +189,7 @@ class Upgrade {
 	 * @return void
 	 */
 	public static function migrate_to_1_0_0() {
-		wp_cache_flush();
+		\wp_cache_flush();
 
 		// 1. rename comment meta
 		self::update_commentmeta_key( 'semantic_linkbacks_source', 'webmention_source_url' );
@@ -217,9 +217,9 @@ class Upgrade {
 	 * @return void
 	 */
 	public static function migrate_to_1_0_1() {
-		wp_cache_flush();
+		\wp_cache_flush();
 
-		$comments = get_comments(
+		$comments = \get_comments(
 			array(
 				'fields'     => 'ids',
 				'meta_query' => array(
@@ -236,13 +236,13 @@ class Upgrade {
 		);
 
 		foreach ( $comments as $comment_id ) {
-			$author = get_comment_meta( $comment_id, 'mf2_author', true );
-			$source = get_comment_meta( $comment_id, 'webmention_source_url', true );
-			if ( is_array( $author ) ) {
-				if ( array_key_exists( 'url', $author ) && ( $source !== $author['url'] ) ) {
-					$comment                       = get_comment( $comment_id, ARRAY_A );
+			$author = \get_comment_meta( $comment_id, 'mf2_author', true );
+			$source = \get_comment_meta( $comment_id, 'webmention_source_url', true );
+			if ( \is_array( $author ) ) {
+				if ( \array_key_exists( 'url', $author ) && ( $source !== $author['url'] ) ) {
+					$comment                       = \get_comment( $comment_id, ARRAY_A );
 					$comment['comment_author_url'] = $author['url'];
-					wp_update_comment( $comment );
+					\wp_update_comment( $comment );
 				}
 			}
 		}
@@ -259,7 +259,7 @@ class Upgrade {
 	 * @return void
 	 */
 	public static function migrate_to_5_11_1() {
-		wp_cache_flush();
+		\wp_cache_flush();
 
 		self::update_postmeta_key( 'webmention_canonical_url', '_webmention_canonical_url' );
 	}

@@ -43,7 +43,7 @@ class Handler {
 	 * @param Webmention\Handler\Base $handler
 	 */
 	public function push( $handler ) {
-		array_push( $this->handlers, $handler );
+		\array_push( $this->handlers, $handler );
 	}
 
 	/**
@@ -52,7 +52,7 @@ class Handler {
 	 * @param Webmention\Handler\Base $handler
 	 */
 	public function unshift( $handler ) {
-		array_unshift( $this->handlers, $handler );
+		\array_unshift( $this->handlers, $handler );
 	}
 
 
@@ -83,11 +83,11 @@ class Handler {
 			$handler->set_webmention_item( $item );
 			$return = $handler->parse( $response, $target_url );
 
-			if ( is_wp_error( $return ) ) {
+			if ( \is_wp_error( $return ) ) {
 				continue;
 			}
 
-			if ( ! is_wp_error( $handler->get_webmention_item() ) ) {
+			if ( ! \is_wp_error( $handler->get_webmention_item() ) ) {
 				$item = $handler->get_webmention_item();
 			}
 
@@ -115,13 +115,13 @@ class Handler {
 		foreach ( $this->handlers as $handler ) {
 			$return = $handler->parse( $response, $target_url );
 
-			if ( is_wp_error( $return ) ) {
+			if ( \is_wp_error( $return ) ) {
 				continue;
 			}
 
 			$item = $handler->get_webmention_item();
 
-			if ( ! is_wp_error( $item ) ) {
+			if ( ! \is_wp_error( $item ) ) {
 				$result[ $handler->get_slug() ] = $item->to_array();
 			}
 		}
