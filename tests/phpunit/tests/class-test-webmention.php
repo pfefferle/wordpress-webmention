@@ -73,6 +73,31 @@ class Test_Webmention extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that the title of a reaction avatar contains no markup.
+	 */
+	public function test_reaction_list_title_has_no_markup() {
+		$post_id    = self::factory()->post->create();
+		$comment_id = self::factory()->comment->create(
+			array(
+				'comment_post_ID' => $post_id,
+				'comment_type'    => 'like',
+				'comment_content' => '<a href="https://example.com/post" rel="ugc">likes this.</a>',
+			)
+		);
+
+		$output = wp_list_comments(
+			array(
+				'avatar_only' => true,
+				'echo'        => false,
+				'walker'      => new \Webmention\Comment_Walker(),
+			),
+			array( get_comment( $comment_id ) )
+		);
+
+		$this->assertStringContainsString( 'title="likes this."', $output );
+	}
+
+	/**
 	 * Test that post content with an RSVP enqueues the stylesheet.
 	 */
 	public function test_rsvp_content_enqueues_styles() {
