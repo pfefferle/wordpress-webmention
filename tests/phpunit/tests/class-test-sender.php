@@ -496,7 +496,8 @@ class Test_Sender extends WP_UnitTestCase {
 	 * Test that media links are mentioned when the "disable media mentions" setting is off.
 	 */
 	public function test_send_webmentions_includes_media_links_when_enabled() {
-		update_option( 'webmention_disable_media_mentions', '0' );
+		// An unticked checkbox is stored as an empty value.
+		update_option( 'webmention_disable_media_mentions', '' );
 
 		$links = $this->get_extracted_links_for_media_post();
 
