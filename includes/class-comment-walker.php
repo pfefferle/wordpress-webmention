@@ -153,7 +153,7 @@ class Comment_Walker extends Walker_Comment {
 
 		$tag = ( 'div' === $args['style'] ) ? 'div' : 'li';
 
-		$title  = get_comment_text( $comment, $args );
+		$title  = \wp_strip_all_tags( \get_comment_text( $comment, $args ) );
 		$avatar = get_avatar( $comment, $args['avatar_size'] );
 		$icon   = get_webmention_comment_type_attr( $comment->comment_type, 'icon' );
 
