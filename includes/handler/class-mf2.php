@@ -2,9 +2,6 @@
 
 namespace Webmention\Handler;
 
-use WP_Error;
-use Exception;
-use DateTimeImmutable;
 use Webmention\Response;
 use Webmention\Mf2\Parser;
 use Webmention\Request;
@@ -27,15 +24,15 @@ class MF2 extends Base {
 	 * @param Webmention\Response $response Response Object.
 	 * @param string $target_url The target URL
 	 *
-	 * @return WP_Error|true Return error or true if successful.
+	 * @return \WP_Error|true Return error or true if successful.
 	 */
 	public function parse( Response $response, $target_url ) {
 		$dom = $response->get_dom_document();
 
-		if ( is_wp_error( $dom ) ) {
+		if ( \is_wp_error( $dom ) ) {
 			return $dom;
 		}
-		if ( ! class_exists( '\Webmention\Mf2\Parser' ) ) {
+		if ( ! \class_exists( '\Webmention\Mf2\Parser' ) ) {
 			require_once WEBMENTION_PLUGIN_DIR . '/libraries/mf2/Mf2/Parser.php';
 		}
 
@@ -57,7 +54,7 @@ class MF2 extends Base {
 		$this->set_properties( $item );
 		$this->set_property_author( $author );
 
-		$this->webmention_item->add_response_type( wp_slash( $response_type ) );
+		$this->webmention_item->add_response_type( \wp_slash( $response_type ) );
 
 		$this->webmention_item->add_url( $source_url ); // If there is no URL property then use the retrieved URL.
 
@@ -69,7 +66,7 @@ class MF2 extends Base {
 	 * Takes mf2 item and generates a Webmention Item.
 	 *
 	 * @param array $mf_array JSON Array of Parsed Microformats.
-	 * @return WP_Error|true Return error or true if successful.
+	 * @return \WP_Error|true Return error or true if successful.
 	 */
 	public function set_properties( $mf_array ) {
 
@@ -92,7 +89,7 @@ class MF2 extends Base {
 		if ( empty( $content ) ) {
 			$video = $this->get_plaintext( $mf_array, 'video' );
 			if ( $video && $this->is_url( $video ) ) {
-				$content = '<a href="' . esc_url( $video ) . '">' . esc_html( $video ) . '</a>';
+				$content = '<a href="' . \esc_url( $video ) . '">' . \esc_html( $video ) . '</a>';
 			}
 		}
 
@@ -100,7 +97,7 @@ class MF2 extends Base {
 		if ( empty( $content ) ) {
 			$audio = $this->get_plaintext( $mf_array, 'audio' );
 			if ( $audio && $this->is_url( $audio ) ) {
-				$content = '<a href="' . esc_url( $audio ) . '">' . esc_html( $audio ) . '</a>';
+				$content = '<a href="' . \esc_url( $audio ) . '">' . \esc_html( $audio ) . '</a>';
 			}
 		}
 
@@ -112,7 +109,7 @@ class MF2 extends Base {
 		}
 
 		$this->webmention_item->add_summary( $summary );
-		$this->webmention_item->add_meta( apply_filters( 'webmention_handler_mf2_set_properties', array(), $this ) );
+		$this->webmention_item->add_meta( \apply_filters( 'webmention_handler_mf2_set_properties', array(), $this ) );
 
 		return true;
 	}
@@ -133,11 +130,11 @@ class MF2 extends Base {
 			$author[ $prop ] = $this->get_plaintext( $properties, $prop );
 		}
 
-		$author = array_filter( $author );
+		$author = \array_filter( $author );
 
 		// An author without any data is left to the handlers that follow.
 		if ( $author ) {
-			$this->webmention_item->add_author( array_merge( array( 'type' => 'card' ), $author ) );
+			$this->webmention_item->add_author( \array_merge( array( 'type' => 'card' ), $author ) );
 		}
 	}
 
@@ -149,11 +146,11 @@ class MF2 extends Base {
 	 * @return bool
 	 */
 	protected function is_url( $str ) {
-		if ( ! is_string( $str ) ) {
+		if ( ! \is_string( $str ) ) {
 			return false;
 		}
 
-		return wp_http_validate_url( $str );
+		return \wp_http_validate_url( $str );
 	}
 
 	/**
@@ -165,7 +162,7 @@ class MF2 extends Base {
 	 * @return bool
 	*/
 	protected function is_type( $mf_array, $type ) {
-		return is_array( $mf_array ) && ! empty( $mf_array['type'] ) && is_array( $mf_array['type'] ) && in_array( $type, $mf_array['type'], true );
+		return \is_array( $mf_array ) && ! empty( $mf_array['type'] ) && \is_array( $mf_array['type'] ) && \in_array( $type, $mf_array['type'], true );
 	}
 
 	/**
@@ -178,7 +175,7 @@ class MF2 extends Base {
 		if ( ! $this->is_microformat( $mf_array ) ) {
 			return null;
 		}
-		return str_replace( 'h-', '', $mf_array['type'][0] );
+		return \str_replace( 'h-', '', $mf_array['type'][0] );
 	}
 
 	/**
@@ -189,7 +186,7 @@ class MF2 extends Base {
 	 * @return bool
 	 */
 	protected function is_microformat( $mf_array ) {
-		return ( is_array( $mf_array ) && ! wp_is_numeric_array( $mf_array ) && ! empty( $mf_array['type'] ) && isset( $mf_array['properties'] ) );
+		return ( \is_array( $mf_array ) && ! \wp_is_numeric_array( $mf_array ) && ! empty( $mf_array['type'] ) && isset( $mf_array['properties'] ) );
 	}
 
 	/**
@@ -200,7 +197,7 @@ class MF2 extends Base {
 	 * @return bool
 	 */
 	protected function is_microformat_collection( $mf_array ) {
-		return ( is_array( $mf_array ) && isset( $mf_array['items'] ) && is_array( $mf_array['items'] ) );
+		return ( \is_array( $mf_array ) && isset( $mf_array['items'] ) && \is_array( $mf_array['items'] ) );
 	}
 
 	/**
@@ -212,7 +209,7 @@ class MF2 extends Base {
 	 * @return bool
 	 */
 	protected function has_property( array $mf_array, $propname ) {
-		return ! empty( $mf_array['properties'][ $propname ] ) && is_array( $mf_array['properties'][ $propname ] );
+		return ! empty( $mf_array['properties'][ $propname ] ) && \is_array( $mf_array['properties'][ $propname ] );
 	}
 
 	/**
@@ -223,7 +220,7 @@ class MF2 extends Base {
 	 * @return bool
 	 */
 	protected function is_embedded_html( $property ) {
-		return is_array( $property ) && ! wp_is_numeric_array( $property ) && isset( $property['value'] ) && isset( $property['html'] );
+		return \is_array( $property ) && ! \wp_is_numeric_array( $property ) && isset( $property['value'] ) && isset( $property['html'] );
 	}
 
 	/**
@@ -236,10 +233,10 @@ class MF2 extends Base {
 	protected function to_plaintext( $value ) {
 		if ( $this->is_microformat( $value ) || $this->is_embedded_html( $value ) ) {
 			return $value['value'];
-		} elseif ( is_array( $value ) && isset( $value['value'] ) && array_key_exists( 'alt', $value ) ) {
+		} elseif ( \is_array( $value ) && isset( $value['value'] ) && \array_key_exists( 'alt', $value ) ) {
 			// Image with alt text: { "value": "...", "alt": "..." }.
 			return $value['value'];
-		} elseif ( is_array( $value ) && isset( $value['text'] ) ) {
+		} elseif ( \is_array( $value ) && isset( $value['text'] ) ) {
 			return $value['text'];
 		}
 		return $value;
@@ -254,11 +251,11 @@ class MF2 extends Base {
 	 * @return mixed|null Return value.
 	 */
 	protected function get_plaintext( array $mf_array, $propname, $fallback = null ) {
-		if ( ! array_key_exists( 'properties', $mf_array ) ) {
+		if ( ! \array_key_exists( 'properties', $mf_array ) ) {
 			return $fallback;
 		}
-		if ( ! empty( $mf_array['properties'][ $propname ] ) && is_array( $mf_array['properties'][ $propname ] ) ) {
-			return $this->to_plaintext( current( $mf_array['properties'][ $propname ] ) );
+		if ( ! empty( $mf_array['properties'][ $propname ] ) && \is_array( $mf_array['properties'][ $propname ] ) ) {
+			return $this->to_plaintext( \current( $mf_array['properties'][ $propname ] ) );
 		}
 		return $fallback;
 	}
@@ -273,9 +270,9 @@ class MF2 extends Base {
 		if ( $this->is_embedded_html( $value ) ) {
 			return $value['html'];
 		} elseif ( $this->is_microformat( $value ) ) {
-			return webmention_sanitize_html( htmlspecialchars( $value['value'] ) );
+			return \webmention_sanitize_html( \htmlspecialchars( $value['value'] ) );
 		}
-		return webmention_sanitize_html( htmlspecialchars( $value ) );
+		return \webmention_sanitize_html( \htmlspecialchars( $value ) );
 	}
 
 	/**
@@ -287,8 +284,8 @@ class MF2 extends Base {
 	 * @return mixed|null Value of proerty.
 	 */
 	protected function get_html( array $mf_array, $propname, $fallback = null ) {
-		if ( ! empty( $mf_array['properties'][ $propname ] ) && is_array( $mf_array['properties'][ $propname ] ) ) {
-			return $this->to_html( current( $mf_array['properties'][ $propname ] ) );
+		if ( ! empty( $mf_array['properties'][ $propname ] ) && \is_array( $mf_array['properties'][ $propname ] ) ) {
+			return $this->to_html( \current( $mf_array['properties'][ $propname ] ) );
 		}
 		return $fallback;
 	}
@@ -297,8 +294,8 @@ class MF2 extends Base {
 	 * Gets the DateTime properties including published or updated, depending on params.
 	 *
 	 * @param $name string updated or published.
-	 * @param array                            $mf_array Microformats JSON array.
-	 * @param null|DateTimeImmutable           $fallback What to return if not a DateTime property.
+	 * @param array                   $mf_array Microformats JSON array.
+	 * @param null|\DateTimeImmutable $fallback What to return if not a DateTime property.
 	 * @return mixed|null
 	 */
 	protected function get_datetime_property( $name, array $mf_array, $fallback = null ) {
@@ -308,8 +305,8 @@ class MF2 extends Base {
 			return $fallback;
 		}
 		try {
-			return new DateTimeImmutable( $return );
-		} catch ( Exception $e ) {
+			return new \DateTimeImmutable( $return );
+		} catch ( \Exception $e ) {
 			return $fallback;
 		}
 	}
@@ -328,10 +325,10 @@ class MF2 extends Base {
 		}
 
 		// Get first item.
-		$first_item = current( $mf_array['items'] );
+		$first_item = \current( $mf_array['items'] );
 
 		// Check if it is an h-feed.
-		if ( $this->is_type( $first_item, 'h-feed' ) && array_key_exists( 'children', $first_item ) ) {
+		if ( $this->is_type( $first_item, 'h-feed' ) && \array_key_exists( 'children', $first_item ) ) {
 			$mf_array['items'] = $first_item['children'];
 		}
 
@@ -352,7 +349,7 @@ class MF2 extends Base {
 			return false;
 		}
 		$items = $mf_array['items'];
-		if ( ! is_array( $items ) || empty( $items ) ) {
+		if ( ! \is_array( $items ) || empty( $items ) ) {
 			return false;
 		}
 
@@ -375,7 +372,7 @@ class MF2 extends Base {
 	 */
 	public function find_representative_item( $mf_array, $target ) {
 		$items = $this->get_items( $mf_array );
-		if ( ! is_array( $items ) || empty( $items ) ) {
+		if ( ! \is_array( $items ) || empty( $items ) ) {
 			return false;
 		}
 
@@ -392,7 +389,7 @@ class MF2 extends Base {
 					// check included h-* formats and their links
 					foreach ( $values as $obj ) {
 						// check if reply is a "cite"
-						if ( isset( $obj['type'] ) && array_intersect( array( 'h-entry', 'h-cite' ), $obj['type'] ) ) {
+						if ( isset( $obj['type'] ) && \array_intersect( array( 'h-entry', 'h-cite' ), $obj['type'] ) ) {
 							// check url
 							if ( isset( $obj['properties'] ) ) {
 								if ( isset( $obj['properties']['url'] ) ) {
@@ -408,7 +405,7 @@ class MF2 extends Base {
 										return $item;
 									}
 									// Make sure this is a numeric array before checking this.
-									if ( wp_is_numeric_array( $obj_values ) && $this->is_linked_in( $target, $obj_key, current( $obj_values ) ) ) {
+									if ( \wp_is_numeric_array( $obj_values ) && $this->is_linked_in( $target, $obj_key, \current( $obj_values ) ) ) {
 										return $item;
 									}
 								}
@@ -419,7 +416,7 @@ class MF2 extends Base {
 
 				// check properties if target urls was mentioned
 				foreach ( $item['properties'] as $key => $values ) {
-					if ( wp_is_numeric_array( $values ) && $this->is_linked_in( $target, $key, current( $values ) ) ) {
+					if ( \wp_is_numeric_array( $values ) && $this->is_linked_in( $target, $key, \current( $values ) ) ) {
 						return $item;
 					}
 				}
@@ -440,15 +437,15 @@ class MF2 extends Base {
 	 * @return bool
 	 */
 	protected function is_linked_in( $target, $key, $value ) {
-		if ( 'content' === $key && ! empty( $value['html'] ) && is_string( $value['html'] ) ) {
+		if ( 'content' === $key && ! empty( $value['html'] ) && \is_string( $value['html'] ) ) {
 			$html = $value['html'];
-		} elseif ( 'summary' === $key && is_string( $value ) ) {
+		} elseif ( 'summary' === $key && \is_string( $value ) ) {
 			$html = $value;
 		} else {
 			return false;
 		}
 
-		return (bool) preg_match( '/<a[^>]+?' . preg_quote( $target, '/' ) . '[^>]*>([^>]+?)<\/a>/i', $html );
+		return (bool) \preg_match( '/<a[^>]+?' . \preg_quote( $target, '/' ) . '[^>]*>([^>]+?)<\/a>/i', $html );
 	}
 
 	/**
@@ -461,7 +458,7 @@ class MF2 extends Base {
 	 */
 	protected function get_representative_item( $mf_array, $url ) {
 		$item = $this->find_representative_item( $mf_array, $url );
-		if ( empty( $item ) || ! is_array( $item ) ) {
+		if ( empty( $item ) || ! \is_array( $item ) ) {
 			return array();
 		}
 
@@ -487,8 +484,8 @@ class MF2 extends Base {
 				if ( $this->is_type( $author, 'h-card' ) ) {
 					// 5.1 "if it has an h-card, use it, exit."
 					return $author;
-				} elseif ( is_string( $author ) ) {
-					if ( wp_http_validate_url( $author ) ) {
+				} elseif ( \is_string( $author ) ) {
+					if ( \wp_http_validate_url( $author ) ) {
 						// 5.2 "otherwise if author property is an http(s) URL, let the author-page have that URL"
 						$authorpage = $author;
 					} else {
@@ -548,12 +545,12 @@ class MF2 extends Base {
 		if ( ! $this->is_url( $needle ) ) {
 			return false;
 		}
-		if ( is_array( reset( $haystack ) ) ) {
+		if ( \is_array( \reset( $haystack ) ) ) {
 			return false;
 		}
 		if ( true === $schemeless ) {
 			// Remove url-scheme.
-			$schemeless_target = preg_replace( '/^https?:\/\//i', '', $needle );
+			$schemeless_target = \preg_replace( '/^https?:\/\//i', '', $needle );
 
 			// Add both urls to the needle.
 			$needle = array( 'http://' . $schemeless_target, 'https://' . $schemeless_target );
@@ -563,15 +560,15 @@ class MF2 extends Base {
 		}
 
 		// Flatten the haystack to ensure it only contains strings
-		$haystack = array_filter(
+		$haystack = \array_filter(
 			$haystack,
 			function ( $element ) {
-				return is_string( $element );
+				return \is_string( $element );
 			}
 		);
 
 		// Compare both arrays.
-		return array_intersect( $needle, $haystack );
+		return \array_intersect( $needle, $haystack );
 	}
 
 	/**
@@ -583,7 +580,7 @@ class MF2 extends Base {
 	 * @see parseUrl()
 	 */
 	protected function urls_match( $url1, $url2 ) {
-		return ( normalize_url( $url1 ) === normalize_url( $url2 ) );
+		return ( \normalize_url( $url1 ) === \normalize_url( $url2 ) );
 	}
 
 	/**
@@ -682,7 +679,7 @@ class MF2 extends Base {
 		$class_mapper['reply']       = 'comment';
 		$class_mapper['reply-of']    = 'comment';
 
-		return apply_filters( 'webmention_mf2_class_mapper', $class_mapper );
+		return \apply_filters( 'webmention_mf2_class_mapper', $class_mapper );
 	}
 
 	/**
@@ -712,7 +709,7 @@ class MF2 extends Base {
 		 */
 		$rel_mapper['tag'] = 'tag';
 
-		return apply_filters( 'webmention_mf2_rel_mapper', $rel_mapper );
+		return \apply_filters( 'webmention_mf2_rel_mapper', $rel_mapper );
 	}
 
 	/**
@@ -744,7 +741,7 @@ class MF2 extends Base {
 				// iterate in-reply-tos
 				foreach ( $values as $obj ) {
 					// check if reply is a "cite" or "entry"
-					if ( in_array( $this->get_type( $obj ), array( 'cite', 'entry' ), true ) ) {
+					if ( \in_array( $this->get_type( $obj ), array( 'cite', 'entry' ), true ) ) {
 						// check url
 						if ( $this->has_property( $obj, 'url' ) ) {
 							// check target
@@ -756,14 +753,14 @@ class MF2 extends Base {
 							}
 						}
 
-						if ( isset( $obj['properties'] ) && is_array( $obj['properties'] ) ) {
+						if ( isset( $obj['properties'] ) && \is_array( $obj['properties'] ) ) {
 							// check properties if target urls was mentioned
 							foreach ( $obj['properties'] as $obj_key => $obj_values ) {
 								if ( $this->compare_urls( $target, $obj_values ) ) {
 									return $classes[ $key ];
 								}
 
-								if ( $this->is_linked_in( $target, $obj_key, current( $obj_values ) ) ) {
+								if ( $this->is_linked_in( $target, $obj_key, \current( $obj_values ) ) ) {
 									return $classes[ $key ];
 								}
 							}
@@ -803,7 +800,7 @@ class MF2 extends Base {
 	 * @return string
 	 */
 	protected function get_first_array_item( $val ) {
-		if ( $val && is_array( $val ) ) {
+		if ( $val && \is_array( $val ) ) {
 			return $val[0];
 		}
 		return $val;
@@ -814,21 +811,21 @@ class MF2 extends Base {
 	 *
 	 * @param string $url Author URL
 	 *
-	 * @return WP_Error|array Return error or author array if successful.
+	 * @return \WP_Error|array Return error or author array if successful.
 	 */
 	public function parse_authorpage( $url ) {
 		$response = Request::get( $url );
 
-		if ( is_wp_error( $response ) ) {
+		if ( \is_wp_error( $response ) ) {
 			return $response;
 		}
 
 		$dom = $response->get_dom_document();
 
-		if ( is_wp_error( $dom ) ) {
+		if ( \is_wp_error( $dom ) ) {
 			return $dom;
 		}
-		if ( ! class_exists( '\Webmention\Mf2\Parser' ) ) {
+		if ( ! \class_exists( '\Webmention\Mf2\Parser' ) ) {
 			require_once WEBMENTION_PLUGIN_DIR . '/libraries/mf2/Mf2/Parser.php';
 		}
 
@@ -844,7 +841,7 @@ class MF2 extends Base {
 
 		if ( $item ) {
 			foreach ( array( 'name', 'nickname', 'given-name', 'family-name', 'email', 'photo' ) as $prop ) {
-				if ( array_key_exists( $prop, $item['properties'] ) ) {
+				if ( \array_key_exists( $prop, $item['properties'] ) ) {
 					$author['properties'][ $prop ] = $item['properties'][ $prop ];
 				}
 			}

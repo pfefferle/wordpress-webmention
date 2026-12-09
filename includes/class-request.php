@@ -2,8 +2,6 @@
 
 namespace Webmention;
 
-use WP_Error;
-
 /**
  * Class Request
  *
@@ -20,18 +18,18 @@ class Request {
 	 * @param string  $url  The URL to retrieve.
 	 * @param boolean $safe Determines whether to use the safe (true) or unfiltered (false) version of the HTTP API.
 	 *
-	 * @return WP_Error|Response Returns a WP_Error object if the request fails; otherwise, returns the complete return object.
+	 * @return \WP_Error|Response Returns a WP_Error object if the request fails; otherwise, returns the complete return object.
 	 */
 	public static function get( $url, $safe = true ) {
 		$args = self::get_arguments();
 
 		if ( $safe ) {
-			$response = wp_safe_remote_get( $url, $args );
+			$response = \wp_safe_remote_get( $url, $args );
 		} else {
-			$response = wp_remote_get( $url, $args );
+			$response = \wp_remote_get( $url, $args );
 		}
 
-		if ( is_wp_error( $response ) ) {
+		if ( \is_wp_error( $response ) ) {
 			return $response;
 		}
 
@@ -53,18 +51,18 @@ class Request {
 	 * @param string  $url  The URL to be checked.
 	 * @param boolean $safe Determines whether to use the safe (true) or unfiltered (false) version of the HTTP API.
 	 *
-	 * @return WP_Error|array Returns a WP_Error object if the request fails; otherwise, returns an array containing the HTTP API response.
+	 * @return \WP_Error|array Returns a WP_Error object if the request fails; otherwise, returns an array containing the HTTP API response.
 	 */
 	public static function head( $url, $safe = true ) {
 		$args = self::get_arguments();
 
 		if ( $safe ) {
-			$response = wp_safe_remote_head( $url, $args );
+			$response = \wp_safe_remote_head( $url, $args );
 		} else {
-			$response = wp_remote_head( $url, $args );
+			$response = \wp_remote_head( $url, $args );
 		}
 
-		if ( is_wp_error( $response ) ) {
+		if ( \is_wp_error( $response ) ) {
 			return $response;
 		}
 
@@ -86,8 +84,8 @@ class Request {
 	 * @return array An array of arguments for retrieving Webmention URLs.
 	 */
 	protected static function get_arguments() {
-		$wp_version = get_bloginfo( 'version' );
-		$user_agent = apply_filters( 'http_headers_useragent', 'WordPress/' . $wp_version . '; ' . get_bloginfo( 'url' ) );
+		$wp_version = \get_bloginfo( 'version' );
+		$user_agent = \apply_filters( 'http_headers_useragent', 'WordPress/' . $wp_version . '; ' . \get_bloginfo( 'url' ) );
 		$args       = array(
 			'timeout'             => 10,
 			'limit_response_size' => 1048576,
@@ -95,6 +93,6 @@ class Request {
 			'user-agent'          => "$user_agent; Webmention",
 		);
 
-		return apply_filters( 'webmention_request_get_args', $args );
+		return \apply_filters( 'webmention_request_get_args', $args );
 	}
 }
