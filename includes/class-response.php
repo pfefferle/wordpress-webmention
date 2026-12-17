@@ -2,10 +2,6 @@
 
 namespace Webmention;
 
-use WP_Error;
-use DOMDocument;
-use DOMXPath;
-
 /**
  * Class Response
  *
@@ -45,7 +41,7 @@ class Response {
 	/**
 	 * DOMDocument.
 	 *
-	 * @var DOMDocument
+	 * @var \DOMDocument
 	 */
 	protected $dom_document;
 
@@ -81,10 +77,10 @@ class Response {
 	public function __construct( $url = null, $response = array() ) {
 		$this->url           = $url;
 		$this->response      = $response;
-		$this->body          = wp_remote_retrieve_body( $response );
-		$this->header        = wp_remote_retrieve_headers( $response );
-		$this->response_code = wp_remote_retrieve_response_code( $response );
-		$this->content_type  = wp_remote_retrieve_header( $response, 'content-type' );
+		$this->body          = \wp_remote_retrieve_body( $response );
+		$this->header        = \wp_remote_retrieve_headers( $response );
+		$this->response_code = \wp_remote_retrieve_response_code( $response );
+		$this->content_type  = \wp_remote_retrieve_header( $response, 'content-type' );
 	}
 
 	/**
@@ -98,13 +94,13 @@ class Response {
 	 * @return mixed If a getter is called, returns the value of the property. If a setter is called, sets the value of the property.
 	 */
 	public function __call( $method, $params ) {
-		$var = strtolower( substr( $method, 4 ) );
+		$var = \strtolower( \substr( $method, 4 ) );
 
-		if ( strncasecmp( $method, 'get', 3 ) === 0 ) {
+		if ( \strncasecmp( $method, 'get', 3 ) === 0 ) {
 			return $this->$var;
 		}
 
-		if ( strncasecmp( $method, 'set', 3 ) === 0 ) {
+		if ( \strncasecmp( $method, 'set', 3 ) === 0 ) {
 			$this->$var = $params[0];
 		}
 	}
@@ -114,14 +110,14 @@ class Response {
 	 *
 	 * This function checks if the provided content type is supported.
 	 *
-	 * @return WP_Error|true Returns true if the content type is supported; otherwise, returns a WP_Error object.
+	 * @return \WP_Error|true Returns true if the content type is supported; otherwise, returns a WP_Error object.
 	 */
 	protected function check_content_type() {
 		// not an (x)html, sgml, or xml page, no use going further
-		if ( preg_match( '#(image|audio|video|model)/#is', $this->get_content_type() ) ) {
-			return new WP_Error(
+		if ( \preg_match( '#(image|audio|video|model)/#is', $this->get_content_type() ) ) {
+			return new \WP_Error(
 				'unsupported_content_type',
-				__( 'Content Type is not supported', 'webmention' ),
+				\__( 'Content Type is not supported', 'webmention' ),
 				array(
 					'status' => 400,
 				)
@@ -138,18 +134,18 @@ class Response {
 	protected function get_content_type() {
 		$content_type = $this->content_type;
 
-		if ( is_array( $content_type ) ) {
-			$content_type = array_shift( $content_type );
+		if ( \is_array( $content_type ) ) {
+			$content_type = \array_shift( $content_type );
 		}
 
 		// Strip any character set off the content type
-		$content_type = explode( ';', $content_type );
+		$content_type = \explode( ';', $content_type );
 
-		if ( is_array( $content_type ) ) {
-			$content_type = array_shift( $content_type );
+		if ( \is_array( $content_type ) ) {
+			$content_type = \array_shift( $content_type );
 		}
 
-		return trim( $content_type );
+		return \trim( $content_type );
 	}
 
 	/**
@@ -157,17 +153,17 @@ class Response {
 	 *
 	 * @param bool $validate_content_type Validate content type header
 	 *
-	 * @return WP_Error|DOMDocument An Error object or the DOMDocument.
+	 * @return \WP_Error|\DOMDocument An Error object or the DOMDocument.
 	 */
 	public function get_dom_document( $validate_content_type = true ) {
-		if ( $this->dom_document instanceof DOMDocument ) {
+		if ( $this->dom_document instanceof \DOMDocument ) {
 			return $this->dom_document;
 		}
 
-		if ( $validate_content_type && ( ! in_array( $this->get_content_type(), array( 'text/html', 'text/xml', 'application/xhtml+xml' ), true ) ) ) {
-			return new WP_Error(
+		if ( $validate_content_type && ( ! \in_array( $this->get_content_type(), array( 'text/html', 'text/xml', 'application/xhtml+xml' ), true ) ) ) {
+			return new \WP_Error(
 				'wrong_content_type',
-				__( 'Cannot generate DOMDocument', 'webmention' ),
+				\__( 'Cannot generate DOMDocument', 'webmention' ),
 				array( $this->get_content_type() )
 			);
 		}
@@ -175,29 +171,29 @@ class Response {
 		$body = $this->body;
 
 		if ( ! $body ) {
-			return new WP_Error( 'empty_body', __( 'Request body has no data', 'webmention' ) );
+			return new \WP_Error( 'empty_body', \__( 'Request body has no data', 'webmention' ) );
 		}
 
-		if ( ! is_html( $body ) ) {
-			return new WP_Error( 'invalid_html', __( 'Request body is not valid HTML', 'webmention' ) );
+		if ( ! \is_html( $body ) ) {
+			return new \WP_Error( 'invalid_html', \__( 'Request body is not valid HTML', 'webmention' ) );
 		}
 
-		libxml_use_internal_errors( true );
-		if ( function_exists( 'mb_encode_numericentity' ) ) {
+		\libxml_use_internal_errors( true );
+		if ( \function_exists( 'mb_encode_numericentity' ) ) {
 			// Encode every non-ASCII character as a numeric entity, so DOMDocument::loadHTML() (which assumes ISO-8859-1) keeps it intact.
 			// Replaces mb_convert_encoding( ..., 'HTML-ENTITIES' ), deprecated in PHP 8.2.
-			$encoding = mb_detect_encoding( $body, mb_detect_order(), true );
-			$body     = mb_encode_numericentity( $body, array( 0x80, 0x10FFFF, 0, 0x1FFFFF ), $encoding ? $encoding : 'UTF-8' );
+			$encoding = \mb_detect_encoding( $body, \mb_detect_order(), true );
+			$body     = \mb_encode_numericentity( $body, array( 0x80, 0x10FFFF, 0, 0x1FFFFF ), $encoding ? $encoding : 'UTF-8' );
 		}
 
 		if ( empty( $body ) ) {
-			return new WP_Error( 'empty_body', __( 'Request body has no data', 'webmention' ) );
+			return new \WP_Error( 'empty_body', \__( 'Request body has no data', 'webmention' ) );
 		}
 
-		$dom_document = new DOMDocument();
+		$dom_document = new \DOMDocument();
 		$dom_document->loadHTML( $body );
 
-		libxml_use_internal_errors( false );
+		\libxml_use_internal_errors( false );
 
 		$this->dom_document = $dom_document;
 
@@ -214,42 +210,42 @@ class Response {
 			return $this->header_links;
 		}
 
-		$links = wp_remote_retrieve_header( $this->response, 'link' );
+		$links = \wp_remote_retrieve_header( $this->response, 'link' );
 
 		if ( ! $links ) {
 			return array();
 		}
 
-		if ( ! is_array( $links ) ) {
-			$links = explode( ',', $links );
+		if ( ! \is_array( $links ) ) {
+			$links = \explode( ',', $links );
 		}
 
 		$items = array();
 
-		if ( is_array( $links ) && 1 <= count( $links ) ) {
+		if ( \is_array( $links ) && 1 <= \count( $links ) ) {
 			foreach ( $links as $link ) {
 				$item   = array();
-				$pieces = explode( ';', $link );
-				$uri    = array_shift( $pieces );
+				$pieces = \explode( ';', $link );
+				$uri    = \array_shift( $pieces );
 
 				foreach ( $pieces as $p ) {
-					$elements = explode( '=', $p );
+					$elements = \explode( '=', $p );
 
 					if (
-						is_array( $elements ) &&
+						\is_array( $elements ) &&
 						! empty( $elements[0] ) &&
 						! empty( $elements[1] )
 					) {
-						$item[ trim( $elements[0] ) ] = trim( $elements[1], "\"' \n\r\t\v\x00" );
+						$item[ \trim( $elements[0] ) ] = \trim( $elements[1], "\"' \n\r\t\v\x00" );
 					}
 
 					continue;
 				}
 
-				$item['uri'] = trim( $uri, "<> \n\r\t\v\x00" );
+				$item['uri'] = \trim( $uri, "<> \n\r\t\v\x00" );
 
 				if ( isset( $item['rel'] ) ) {
-					$rels = explode( ' ', $item['rel'] );
+					$rels = \explode( ' ', $item['rel'] );
 					foreach ( $rels as $rel ) {
 						$item['rel'] = $rel;
 						$items[]     = $item;
@@ -273,21 +269,21 @@ class Response {
 	public function get_html_links() {
 		$dom = $this->get_dom_document();
 
-		if ( ! $dom instanceof DOMDocument ) {
+		if ( ! $dom instanceof \DOMDocument ) {
 			return array();
 		}
 
-		$xpath = new DOMXPath( $dom );
+		$xpath = new \DOMXPath( $dom );
 		$items = array();
 
 		// check <link> and <a> elements
 		foreach ( $xpath->query( '(//link|//a)[@rel and @href]' ) as $link ) {
-			$rels = explode( ' ', $link->getAttribute( 'rel' ) );
+			$rels = \explode( ' ', $link->getAttribute( 'rel' ) );
 			foreach ( $rels as $rel ) {
 				$item         = array();
-				$item['rel']  = trim( $rel );
-				$item['uri']  = trim( $link->getAttribute( 'href' ) );
-				$item['type'] = trim( $link->getAttribute( 'type' ) );
+				$item['rel']  = \trim( $rel );
+				$item['uri']  = \trim( $link->getAttribute( 'href' ) );
+				$item['type'] = \trim( $link->getAttribute( 'type' ) );
 				$items[]      = $item;
 			}
 		}
@@ -306,14 +302,14 @@ class Response {
 	public function get_header_links_by( $filter ) {
 		$links = $this->get_header_links();
 
-		if ( is_wp_error( $links ) ) {
+		if ( \is_wp_error( $links ) ) {
 			return array();
 		}
 
 		$items = array();
 
 		foreach ( $links as $link ) {
-			if ( array_intersect( $filter, $link ) === $filter ) {
+			if ( \array_intersect( $filter, $link ) === $filter ) {
 				$items[] = $link;
 			}
 		}
@@ -333,14 +329,14 @@ class Response {
 	public function get_html_links_by( $filter ) {
 		$links = $this->get_html_links();
 
-		if ( is_wp_error( $links ) ) {
+		if ( \is_wp_error( $links ) ) {
 			return array();
 		}
 
 		$items = array();
 
 		foreach ( $links as $link ) {
-			if ( array_intersect( $filter, $link ) === $filter ) {
+			if ( \array_intersect( $filter, $link ) === $filter ) {
 				$items[] = $link;
 			}
 		}
@@ -357,7 +353,7 @@ class Response {
 	 * @return array Array of links
 	 */
 	public function get_links_by( $filter ) {
-		$links = array_merge( $this->get_header_links(), $this->get_html_links() );
+		$links = \array_merge( $this->get_header_links(), $this->get_html_links() );
 
 		if ( ! $links ) {
 			return $links;
@@ -366,7 +362,7 @@ class Response {
 		$items = array();
 
 		foreach ( $links as $link ) {
-			if ( array_intersect( $filter, $link ) === $filter ) {
+			if ( \array_intersect( $filter, $link ) === $filter ) {
 				$items[] = $link;
 			}
 		}
@@ -391,7 +387,7 @@ class Response {
 	 * so that consumers like `Webmention\Receiver::delete()` can tell them apart from a
 	 * source that is only temporarily unavailable.
 	 *
-	 * @return WP_Error Returns a WP_Error object if the request fails; otherwise, returns false.
+	 * @return \WP_Error Returns a WP_Error object if the request fails; otherwise, returns false.
 	 */
 	public function get_error() {
 		if ( ! $this->is_error() ) {
@@ -405,7 +401,7 @@ class Response {
 		 *
 		 * @param array $error_codes Map of HTTP status code to `WP_Error` code.
 		 */
-		$error_codes = apply_filters(
+		$error_codes = \apply_filters(
 			'webmention_http_error_codes',
 			array(
 				404 => 'resource_not_found',
@@ -414,9 +410,9 @@ class Response {
 			)
 		);
 
-		return new WP_Error(
+		return new \WP_Error(
 			isset( $error_codes[ $code ] ) ? $error_codes[ $code ] : 'http_error',
-			wp_remote_retrieve_response_message( $this->get_response() ),
+			\wp_remote_retrieve_response_message( $this->get_response() ),
 			array(
 				'status' => $code,
 			)

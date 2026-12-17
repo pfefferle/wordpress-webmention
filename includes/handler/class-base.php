@@ -2,7 +2,6 @@
 
 namespace Webmention\Handler;
 
-use WP_Error;
 use Webmention\Response;
 use Webmention\Entity\Item;
 
@@ -62,13 +61,13 @@ abstract class Base {
 	 *
 	 * @param Webmention\Entity\Item $webmention_item the Webmention Item
 	 *
-	 * @return WP_Error|true
+	 * @return \WP_Error|true
 	 */
 	public function set_webmention_item( $webmention_item ) {
 		if ( ! ( $webmention_item instanceof Item ) ) {
-			return new WP_Error(
+			return new \WP_Error(
 				'wrong_data_format',
-				__( '$webmention_item is not an instance of Webmention\Entity\Item', 'webmention' ),
+				\__( '$webmention_item is not an instance of Webmention\Entity\Item', 'webmention' ),
 				$webmention_item
 			);
 		}
@@ -85,8 +84,8 @@ abstract class Base {
 	 * @return string Summary.
 	 */
 	public function generate_summary( $content ) {
-		$content = wp_strip_all_tags( $content );
-		return wp_trim_words( $content, 25 );
+		$content = \wp_strip_all_tags( $content );
+		return \wp_trim_words( $content, 25 );
 	}
 
 	/**
@@ -95,7 +94,7 @@ abstract class Base {
 	 * @param Webmention\Response $response   Response Object.
 	 * @param string              $target_url The target URL
 	 *
-	 * @return WP_Error|true Return error or true if successful.
+	 * @return \WP_Error|true Return error or true if successful.
 	 */
 	abstract public function parse( Response $response, $target_url );
 }

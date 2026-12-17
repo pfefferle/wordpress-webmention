@@ -2,24 +2,37 @@
 
 namespace Webmention\Entity;
 
-use DateTimeZone;
-use DateTimeImmutable;
-
 /**
- * Represents a Remote Webmention
+ * Represents a Remote Webmention.
+ *
+ * The handlers fill an item one after the other, and the first handler that provides a property wins.
+ * There are two kinds of properties:
+ *
+ * - First class properties are what a comment is made of: the published date, the URL, the response type,
+ *   the content or the summary, and the name, the URL and the photo of the author. As soon as all of them
+ *   are set, the item is complete and the handlers that are left do not run, see `is_complete()`.
+ * - Fallback properties are collected by the handlers, but they are only used when the parsing is done and
+ *   a first class property is still missing. The getters apply them:
+ *     - the name stands in for the content, see `get_content()`.
+ *     - the site name stands in for the name of the author, see `get_author()`.
+ *     - the site icon stands in for the photo of the author, see `get_author()`.
+ *     - the URL stands in for the URL of the author, see `get_author()`.
+ *
+ * A handler only stores what it can identify. An image that belongs to the author is the photo of the author,
+ * the icon of a page is the site icon, and the image of the post is the photo of the item.
  */
 class Item {
 	/**
 	 * The publish time.
 	 *
-	 * @var DateTimeImmutable
+	 * @var \DateTimeImmutable
 	 */
 	protected $published;
 
 	/**
 	 * The updated time.
 	 *
-	 * @var DateTimeImmutable
+	 * @var \DateTimeImmutable
 	 */
 	protected $updated;
 
@@ -31,16 +44,16 @@ class Item {
 	protected $url;
 
 	/**
-	 * Array of authors.
+	 * The author as card with `name`, `url`, `photo` and `email`, as far as the handlers found them.
 	 *
 	 * @var array
 	 */
 	protected $author = array();
 
 	/**
-	 * Array of photos.
+	 * The image of the post. This is not the photo of the author.
 	 *
-	 * @var array
+	 * @var string|array
 	 */
 	protected $photo = array();
 
@@ -53,13 +66,20 @@ class Item {
 
 
 	/**
-	 * The site name, if available.
+	 * The site name, if available. The fallback for the name of the author.
 	 *
 	 * @example comment-meta
 	 *
 	 * @var string
 	 */
 	protected $site_name;
+
+	/**
+	 * The site icon, if available. The fallback for the photo of the author.
+	 *
+	 * @var string
+	 */
+	protected $site_icon;
 
 	/**
 	 * The response content.
@@ -74,6 +94,13 @@ class Item {
 	 * @var string
 	 */
 	protected $summary;
+
+	/**
+	 * The categories.
+	 *
+	 * @var string|array
+	 */
+	protected $category;
 
 	/**
 	 * The response type.
@@ -109,26 +136,26 @@ class Item {
 	 * @return void
 	 */
 	public function __call( $method, $params ) {
-		if ( ! array_key_exists( 1, $params ) ) {
+		if ( ! \array_key_exists( 1, $params ) ) {
 			$params[1] = false;
 		}
-		$var = strtolower( substr( $method, 4 ) );
+		$var = \strtolower( \substr( $method, 4 ) );
 
-		if ( strncasecmp( $method, 'get', 3 ) === 0 ) {
-			return property_exists( $this, $var ) ? $this->$var : '';
+		if ( \strncasecmp( $method, 'get', 3 ) === 0 ) {
+			return \property_exists( $this, $var ) ? $this->$var : '';
 		}
 
-		if ( strncasecmp( $method, 'has', 3 ) === 0 ) {
-			return property_exists( $this, $var ) && ! empty( $this->$var );
+		if ( \strncasecmp( $method, 'has', 3 ) === 0 ) {
+			return \property_exists( $this, $var ) && ! empty( $this->$var );
 		}
 
-		if ( strncasecmp( $method, 'set', 3 ) === 0 ) {
-			$this->$var = current( $params );
+		if ( \strncasecmp( $method, 'set', 3 ) === 0 ) {
+			$this->$var = \current( $params );
 		}
 
-		if ( strncasecmp( $method, 'add', 3 ) === 0 ) {
-			if ( ! property_exists( $this, $var ) || ! $this->$var ) {
-				call_user_func( array( $this, 'set_' . $var ), current( $params ) );
+		if ( \strncasecmp( $method, 'add', 3 ) === 0 ) {
+			if ( ! \property_exists( $this, $var ) || ! $this->$var ) {
+				\call_user_func( array( $this, 'set_' . $var ), \current( $params ) );
 				return true;
 			}
 
@@ -146,7 +173,7 @@ class Item {
 	 */
 	public function add( $key, $value ) {
 		if ( empty( $this->$key ) ) {
-			call_user_func( array( $this, 'set_' . $key ), $value );
+			\call_user_func( array( $this, 'set_' . $key ), $value );
 			return true;
 		}
 
@@ -162,7 +189,7 @@ class Item {
 	 * @return void
 	 */
 	public function set( $key, $value ) {
-		call_user_func( array( $this, 'set_' . $key ), $value );
+		\call_user_func( array( $this, 'set_' . $key ), $value );
 	}
 
 	/**
@@ -173,15 +200,15 @@ class Item {
 	 * @return void
 	 */
 	public function set_updated( $updated ) {
-		if ( is_null( $updated ) ) {
+		if ( \is_null( $updated ) ) {
 			return;
 		}
-		if ( $updated instanceof DateTimeImmutable ) {
+		if ( $updated instanceof \DateTimeImmutable ) {
 			$this->updated = $updated;
 		} else {
 			try {
 				$this->updated = new \DateTimeImmutable( $updated );
-			} catch ( \Exception $e ) {
+			} catch ( \Throwable $e ) {
 				$this->updated = new \DateTimeImmutable( 'now' );
 			}
 		}
@@ -195,7 +222,7 @@ class Item {
 	 * @return void
 	 */
 	public function set_content( $content ) {
-		$this->content = webmention_sanitize_html( $content );
+		$this->content = \webmention_sanitize_html( $content );
 	}
 
 	/**
@@ -206,7 +233,7 @@ class Item {
 	 * @return void
 	 */
 	public function set_summary( $summary ) {
-		$this->summary = webmention_sanitize_html( $summary );
+		$this->summary = \webmention_sanitize_html( $summary );
 	}
 
 	/**
@@ -217,7 +244,7 @@ class Item {
 	 * @return void
 	 */
 	public function set_name( $name ) {
-		$this->name = webmention_sanitize_html( $name );
+		$this->name = \webmention_sanitize_html( $name );
 	}
 
 	/**
@@ -228,15 +255,15 @@ class Item {
 	 * @return void
 	 */
 	public function set_published( $published ) {
-		if ( is_null( $published ) ) {
+		if ( \is_null( $published ) ) {
 			return;
 		}
-		if ( $published instanceof DateTimeImmutable ) {
+		if ( $published instanceof \DateTimeImmutable ) {
 			$this->published = $published;
 		} else {
 			try {
 				$this->published = new \DateTimeImmutable( $published );
-			} catch ( \Exception $e ) {
+			} catch ( \Throwable $e ) {
 				$this->published = new \DateTimeImmutable( 'now' );
 			}
 		}
@@ -250,8 +277,8 @@ class Item {
 	 * @return void
 	 */
 	public function set_author( $author ) {
-		if ( is_string( $author ) ) {
-			if ( wp_http_validate_url( $author ) ) {
+		if ( \is_string( $author ) ) {
+			if ( \wp_http_validate_url( $author ) ) {
 				$this->author = array(
 					'type' => 'card',
 					'url'  => $author,
@@ -268,36 +295,31 @@ class Item {
 	}
 
 	/**
-	 * Getter for "author".
+	 * Getter for "author" with fallback to the site name, the site icon and the URL.
 	 *
-	 * @param string $propery The author property to return
+	 * @param string $property The author property to return
 	 *
 	 * @return array|string
 	 */
 	public function get_author( $property = null ) {
-		$fallback = 'anonymous';
-		if ( $this->get_site_name() ) {
-			$fallback = $this->get_site_name();
-		}
+		$site_name = $this->get_site_name();
+		$author    = \array_filter(
+			\array_merge(
+				array(
+					'type'  => 'card',
+					'name'  => $site_name ? $site_name : 'anonymous',
+					'url'   => $this->url,
+					'photo' => $this->site_icon,
+				),
+				\array_filter( (array) $this->author )
+			)
+		);
 
 		if ( ! $property ) {
-			if ( $this->author ) {
-				return $this->author;
-			}
-
-			return array(
-				'type' => 'card',
-				'name' => $fallback,
-			);
+			return $author;
 		}
 
-		if ( isset( $this->author[ $property ] ) ) {
-			return $this->author[ $property ];
-		} elseif ( 'name' === $property ) {
-			return $fallback;
-		} else {
-			return '';
-		}
+		return isset( $author[ $property ] ) ? $author[ $property ] : '';
 	}
 
 	/**
@@ -338,26 +360,26 @@ class Item {
 	 * @return string The generated excerpt or empty string.
 	 */
 	protected function get_excerpt_fallback() {
-		if ( ! function_exists( 'get_webmention_comment_type_attr' ) || ! $this->response_type ) {
+		if ( ! \function_exists( 'get_webmention_comment_type_attr' ) || ! $this->response_type ) {
 			return '';
 		}
 
-		$excerpt = get_webmention_comment_type_attr( $this->response_type, 'excerpt' );
+		$excerpt = \get_webmention_comment_type_attr( $this->response_type, 'excerpt' );
 		if ( ! $excerpt ) {
 			return '';
 		}
 
 		$author_name = $this->get_author( 'name' );
 		$url         = $this->url;
-		$domain      = $url ? preg_replace( '/^www\./', '', wp_parse_url( $url, PHP_URL_HOST ) ) : '';
+		$domain      = $url ? \preg_replace( '/^www\./', '', \wp_parse_url( $url, PHP_URL_HOST ) ) : '';
 
-		return webmention_sanitize_html(
-			sprintf(
+		return \webmention_sanitize_html(
+			\sprintf(
 				$excerpt,
-				esc_html( $author_name ),
+				\esc_html( $author_name ),
 				'this',
-				esc_url( $url ),
-				esc_html( $domain )
+				\esc_url( $url ),
+				\esc_html( $domain )
 			)
 		);
 	}
@@ -386,25 +408,25 @@ class Item {
 	 * @return int
 	 */
 	public function str_length( $text ) {
-		if ( ! is_string( $text ) ) {
+		if ( ! \is_string( $text ) ) {
 			return 0;
 		}
-		return mb_strlen( wp_strip_all_tags( html_entity_decode( $text, ENT_QUOTES ) ) );
+		return \mb_strlen( \wp_strip_all_tags( \html_entity_decode( $text, ENT_QUOTES ) ) );
 	}
 
 
 	/**
 	 * Getter for "published".
 	 *
-	 * @param DateTimeZone|null $timezone Optional Timezone Override.
-	 * @return DateTimeImmutable
+	 * @param \DateTimeZone|null $timezone Optional Timezone Override.
+	 * @return \DateTimeImmutable
 	 */
 	public function get_published( $timezone = null ) {
-		if ( ! $this->published && ! $this->published instanceof DateTimeImmutable ) {
-			return new DateTimeImmutable();
+		if ( ! $this->published && ! $this->published instanceof \DateTimeImmutable ) {
+			return new \DateTimeImmutable();
 		}
 
-		if ( $timezone && $timezone instanceof DatetimeZone ) {
+		if ( $timezone && $timezone instanceof \DatetimeZone ) {
 			return $this->published->setTimeZone( $timezone );
 		}
 
@@ -417,7 +439,7 @@ class Item {
 	 * @return array
 	 */
 	public function get_meta() {
-		if ( ! is_array( $this->meta ) ) {
+		if ( ! \is_array( $this->meta ) ) {
 			return array();
 		}
 
@@ -431,10 +453,10 @@ class Item {
 	 */
 	public function get_site_name() {
 		if ( ! $this->site_name && $this->url ) {
-			return preg_replace(
+			return \preg_replace(
 				'/^www\./',
 				'',
-				wp_parse_url(
+				\wp_parse_url(
 					$this->url,
 					PHP_URL_HOST
 				)
@@ -445,13 +467,21 @@ class Item {
 	}
 
 	/**
-	 * Check if all fields are set.
+	 * Check if all first class properties are set, so that no other handler has to add to the item.
 	 *
-	 * @return boolean true if all fields are set.
+	 * The fallback properties do not count: an author without a photo is not complete, even if there is
+	 * a site icon.
+	 *
+	 * @return boolean true if nothing is missing.
 	 */
 	public function is_complete() {
-		$properties = get_object_vars( $this );
-		return ! (bool) in_array( null, array_values( $properties ), true );
+		return $this->published
+			&& $this->url
+			&& $this->response_type
+			&& ( $this->content || $this->summary )
+			&& ! empty( $this->author['name'] )
+			&& ! empty( $this->author['url'] )
+			&& ! empty( $this->author['photo'] );
 	}
 
 	/**
@@ -480,12 +510,12 @@ class Item {
 	 */
 	public function to_array() {
 		$array = array();
-		$vars  = get_object_vars( $this );
+		$vars  = \get_object_vars( $this );
 
 		foreach ( $vars as $key => $value ) {
 			// if value is empty, try to get it from a getter.
 			if ( empty( $value ) ) {
-				$value = call_user_func( array( $this, 'get_' . $key ) );
+				$value = \call_user_func( array( $this, 'get_' . $key ) );
 			}
 
 			// if value is still empty, ignore it for the array and continue.
@@ -494,7 +524,7 @@ class Item {
 			}
 		}
 
-		return array_filter( $array );
+		return \array_filter( $array );
 	}
 
 	/**
@@ -503,7 +533,7 @@ class Item {
 	 * @return string The JF2 JSON
 	 */
 	public function to_json() {
-		return wp_json_encode( $this->to_array() );
+		return \wp_json_encode( $this->to_array() );
 	}
 
 	/**
@@ -520,10 +550,10 @@ class Item {
 			'comment_author_email' => $this->get_author( 'email' ),
 			'comment_author_url'   => $this->get_author( 'url' ),
 			'comment_content'      => $this->get_content(),
-			'comment_date'         => $this->get_published( wp_timezone() )->format( 'Y-m-d H:i:s' ),
-			'comment_date_gmt'     => $this->get_published( new DatetimeZone( 'GMT' ) )->format( 'Y-m-d H:i:s' ),
+			'comment_date'         => $this->get_published( \wp_timezone() )->format( 'Y-m-d H:i:s' ),
+			'comment_date_gmt'     => $this->get_published( new \DatetimeZone( 'GMT' ) )->format( 'Y-m-d H:i:s' ),
 			'comment_type'         => $this->get_response_type(),
-			'comment_meta'         => array_filter( $this->get_meta() ),
+			'comment_meta'         => \array_filter( $this->get_meta() ),
 			'remote_source_raw'    => $this->get_raw(),
 		);
 
@@ -538,9 +568,9 @@ class Item {
 			'user_id'              => 0,
 		);
 
-		$comment = wp_parse_args( array_filter( $comment ), $defaults );
+		$comment = \wp_parse_args( \array_filter( $comment ), $defaults );
 
-		return apply_filters( 'webmention_item_commentdata_array', $comment, $this );
+		return \apply_filters( 'webmention_item_commentdata_array', $comment, $this );
 	}
 
 	/**
@@ -557,7 +587,7 @@ class Item {
 
 		$raw = $this->raw;
 
-		if ( array_key_exists( $key, $raw ) ) {
+		if ( \array_key_exists( $key, $raw ) ) {
 			return $raw[ $key ];
 		}
 
@@ -572,10 +602,10 @@ class Item {
 	 * @return void
 	 */
 	public function add_raw( $raw ) {
-		if ( ! is_array( $this->raw ) ) {
+		if ( ! \is_array( $this->raw ) ) {
 			$this->raw = $raw;
 		}
 
-		$this->raw = array_merge( $this->raw, $raw );
+		$this->raw = \array_merge( $this->raw, $raw );
 	}
 }

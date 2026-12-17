@@ -2,8 +2,6 @@
 
 namespace Webmention;
 
-use WP_CLI;
-use WP_CLI_Command;
 use WP_CLI\Utils;
 use Webmention\DB;
 use Webmention\Sender;
@@ -12,7 +10,7 @@ use function Webmention\get_plugin_meta;
 /**
  * The Webmention CLI
  */
-class Cli extends WP_CLI_Command {
+class Cli extends \WP_CLI_Command {
 	/**
 	 * See the Plugin Meta-Informations
 	 *
@@ -72,13 +70,13 @@ class Cli extends WP_CLI_Command {
 		$plugin_data = get_plugin_meta();
 
 		if ( $assoc_args ) {
-			$plugin_data = array_intersect_key( $plugin_data, $assoc_args );
+			$plugin_data = \array_intersect_key( $plugin_data, $assoc_args );
 		} else {
-			WP_CLI::line( __( "Webmention Plugin Meta:\n", 'webmention' ) );
+			\WP_CLI::line( \__( "Webmention Plugin Meta:\n", 'webmention' ) );
 		}
 
 		foreach ( $plugin_data as $key => $value ) {
-			WP_CLI::line( $key . ':	' . $value );
+			\WP_CLI::line( $key . ':	' . $value );
 		}
 	}
 
@@ -110,38 +108,38 @@ class Cli extends WP_CLI_Command {
 		if ( $assoc_args ) {
 			$comment_id = isset( $assoc_args['comment'] ) ? $assoc_args['comment'] : null;
 			if ( $comment_id ) {
-				$return = webmention_refresh( $comment_id );
-				if ( ! is_wp_error( $return ) ) {
-					WP_CLI::success( __( 'Webmention refreshed!', 'webmention' ) );
+				$return = \webmention_refresh( $comment_id );
+				if ( ! \is_wp_error( $return ) ) {
+					\WP_CLI::success( \__( 'Webmention refreshed!', 'webmention' ) );
 				} else {
-					WP_CLI::error( $return->get_error_message() );
+					\WP_CLI::error( $return->get_error_message() );
 				}
 			}
 			$post = isset( $assoc_args['post'] ) ? $assoc_args['post'] : null;
 			if ( $post ) {
-				if ( true === filter_var( $post, FILTER_VALIDATE_URL ) ) {
-					$post = url_to_postid( $post );
+				if ( true === \filter_var( $post, FILTER_VALIDATE_URL ) ) {
+					$post = \url_to_postid( $post );
 				}
-				$post     = get_post( intval( $post ) );
-				$comments = get_comments(
+				$post     = \get_post( \intval( $post ) );
+				$comments = \get_comments(
 					array(
 						'post_id' => $post->ID,
 						'fields'  => 'ids',
 					)
 				);
 				foreach ( $comments as $comment_id ) {
-					$return = webmention_refresh( $comment_id );
-					if ( is_wp_error( $return ) ) {
-						WP_CLI::error( __( 'Failure: ', 'webmention' ) . $comment_id . ' ' . $return->get_error_message() );
+					$return = \webmention_refresh( $comment_id );
+					if ( \is_wp_error( $return ) ) {
+						\WP_CLI::error( \__( 'Failure: ', 'webmention' ) . $comment_id . ' ' . $return->get_error_message() );
 					} elseif ( $return ) {
-						WP_CLI::line( __( 'Success: ', 'webmention' ) . $comment_id );
+						\WP_CLI::line( \__( 'Success: ', 'webmention' ) . $comment_id );
 					} else {
-						WP_CLI::error( __( 'Failure: ', 'webmention' ) . $comment_id );
+						\WP_CLI::error( \__( 'Failure: ', 'webmention' ) . $comment_id );
 					}
 				}
 			}
 		} else {
-			WP_CLI::error( __( 'Please provide a comment ID or a post-id/permalink', 'webmention' ) );
+			\WP_CLI::error( \__( 'Please provide a comment ID or a post-id/permalink', 'webmention' ) );
 		}
 	}
 
@@ -176,44 +174,44 @@ class Cli extends WP_CLI_Command {
 		if ( $args ) {
 			$post_id = $args[0];
 
-			if ( true === filter_var( $post_id, FILTER_VALIDATE_URL ) ) {
-				$post_id = url_to_postid( $post_id );
+			if ( true === \filter_var( $post_id, FILTER_VALIDATE_URL ) ) {
+				$post_id = \url_to_postid( $post_id );
 			}
 
-			$post = get_post( intval( $post_id ) );
+			$post = \get_post( \intval( $post_id ) );
 
 			if ( $post ) {
 				$pungs = Sender::send_webmentions( $post_id );
 
 				if ( ! $pungs ) {
-					WP_CLI::error( __( 'Nothing to ping.', 'webmention' ) );
+					\WP_CLI::error( \__( 'Nothing to ping.', 'webmention' ) );
 				}
 
-				WP_CLI::line( __( 'Webmentions sent:', 'webmention' ) );
+				\WP_CLI::line( \__( 'Webmentions sent:', 'webmention' ) );
 
 				foreach ( $pungs as $pung ) {
-					WP_CLI::line( $pung );
+					\WP_CLI::line( $pung );
 				}
 			} else {
-				WP_CLI::error( __( 'Invalid post ID or permalink', 'webmention' ) );
+				\WP_CLI::error( \__( 'Invalid post ID or permalink', 'webmention' ) );
 			}
 		} elseif ( ! $args && $assoc_args ) {
-			$source = isset( $assoc_args['source'] ) ? esc_url_raw( $assoc_args['source'] ) : null;
-			$target = isset( $assoc_args['target'] ) ? esc_url_raw( $assoc_args['target'] ) : null;
+			$source = isset( $assoc_args['source'] ) ? \esc_url_raw( $assoc_args['source'] ) : null;
+			$target = isset( $assoc_args['target'] ) ? \esc_url_raw( $assoc_args['target'] ) : null;
 
 			if ( ! $source || ! $target ) {
-				WP_CLI::error( __( 'Please provide a post-id/permalink or a source and a target', 'webmention' ) );
+				\WP_CLI::error( \__( 'Please provide a post-id/permalink or a source and a target', 'webmention' ) );
 			}
 
 			$response = Sender::send_webmention( $source, $target );
 
-			if ( ! $response || is_wp_error( $response ) ) {
-				WP_CLI::error( __( 'Nothing to ping.', 'webmention' ) );
+			if ( ! $response || \is_wp_error( $response ) ) {
+				\WP_CLI::error( \__( 'Nothing to ping.', 'webmention' ) );
 			} else {
-				WP_CLI::success( __( 'Webmention sent!', 'webmention' ) );
+				\WP_CLI::success( \__( 'Webmention sent!', 'webmention' ) );
 			}
 		} else {
-			WP_CLI::error( __( 'Please provide a post-id/permalink or a source and a target', 'webmention' ) );
+			\WP_CLI::error( \__( 'Please provide a post-id/permalink or a source and a target', 'webmention' ) );
 		}
 	}
 
@@ -254,7 +252,7 @@ class Cli extends WP_CLI_Command {
 			'count'   => 100,
 			'post_id' => 0,
 		);
-		$assoc_args = array_merge( $defaults, $assoc_args );
+		$assoc_args = \array_merge( $defaults, $assoc_args );
 
 		$format = Utils\get_flag_value( $assoc_args, 'format', 'progress' );
 
@@ -263,7 +261,7 @@ class Cli extends WP_CLI_Command {
 			$notify = Utils\make_progress_bar( 'Generating comments', $assoc_args['count'] );
 		}
 
-		$comment_count = wp_count_comments();
+		$comment_count = \wp_count_comments();
 		$total         = (int) $comment_count->total_comments;
 		$limit         = $total + $assoc_args['count'];
 
@@ -275,9 +273,9 @@ class Cli extends WP_CLI_Command {
 				'repost',
 			);
 
-			$comment_type = $comment_types[ array_rand( $comment_types ) ];
+			$comment_type = $comment_types[ \array_rand( $comment_types ) ];
 
-			$comment_id = wp_insert_comment(
+			$comment_id = \wp_insert_comment(
 				array(
 					'comment_content' => "{$comment_type} {$index}",
 					'comment_post_ID' => $assoc_args['post_id'],
@@ -286,7 +284,7 @@ class Cli extends WP_CLI_Command {
 						'protocol'                 => 'webmention',
 						'avatar'                   => "https://i.pravatar.cc/80?u={$index}",
 						'url'                      => 'https://example.org/canonical',
-						'webmention_last_modified' => current_time( 'mysql', 1 ),
+						'webmention_last_modified' => \current_time( 'mysql', 1 ),
 						'webmention_source_url'    => 'https://example.org/source',
 					),
 				)
@@ -317,6 +315,6 @@ class Cli extends WP_CLI_Command {
 	public function db_migration( $args, $assoc_args ) {
 		Upgrade::maybe_upgrade();
 
-		WP_CLI::success( __( 'DB Migration finished', 'webmention' ) );
+		\WP_CLI::success( \__( 'DB Migration finished', 'webmention' ) );
 	}
 }

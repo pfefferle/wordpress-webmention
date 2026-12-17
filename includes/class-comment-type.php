@@ -88,7 +88,7 @@ final class Comment_Type {
 	 * @param array|string $args Array or string of arguments for registering a comment type.
 	 */
 	public function set_properties( $args ) {
-		$args = wp_parse_args( $args );
+		$args = \wp_parse_args( $args );
 
 		/**
 		 * Filters the arguments for registering a comment type.
@@ -96,14 +96,14 @@ final class Comment_Type {
 		 * @param array  $args         Array of arguments for registering a comment type.
 		 * @param string $comment_type Comment type key.
 		 */
-		$args = apply_filters( 'register_webmention_comment_type_args', $args, $this->name );
+		$args = \apply_filters( 'register_webmention_comment_type_args', $args, $this->name );
 
 		// Args prefixed with an underscore are reserved for internal use.
 		$defaults = array(
 			'description' => '',
 		);
 
-		$args = array_merge( $defaults, $args );
+		$args = \array_merge( $defaults, $args );
 
 		$args['name'] = $this->name;
 
@@ -121,21 +121,21 @@ final class Comment_Type {
 	 * @return void
 	 */
 	public function __call( $method, $params ) {
-		if ( ! array_key_exists( 1, $params ) ) {
+		if ( ! \array_key_exists( 1, $params ) ) {
 			$params[1] = false;
 		}
-		$var = strtolower( substr( $method, 4 ) );
+		$var = \strtolower( \substr( $method, 4 ) );
 
-		if ( strncasecmp( $method, 'get', 3 ) === 0 ) {
+		if ( \strncasecmp( $method, 'get', 3 ) === 0 ) {
 			return $this->$var;
 		}
 
-		if ( strncasecmp( $method, 'has', 3 ) === 0 ) {
+		if ( \strncasecmp( $method, 'has', 3 ) === 0 ) {
 			return ! empty( $this->$var );
 		}
 
-		if ( strncasecmp( $method, 'set', 3 ) === 0 ) {
-			$this->$var = current( $params );
+		if ( \strncasecmp( $method, 'set', 3 ) === 0 ) {
+			$this->$var = \current( $params );
 		}
 	}
 

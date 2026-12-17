@@ -5,7 +5,7 @@
  * Description: Webmention support for WordPress posts
  * Author: Matthias Pfefferle
  * Author URI: https://notiz.blog/
- * Version: 5.11.0
+ * Version: 5.12.1
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * License: MIT
@@ -16,7 +16,7 @@
 
 namespace Webmention;
 
-\define( 'WEBMENTION_VERSION', '5.11.0' );
+\define( 'WEBMENTION_VERSION', '5.12.1' );
 
 \define( 'WEBMENTION_PLUGIN_DIR', \plugin_dir_path( __FILE__ ) );
 \define( 'WEBMENTION_PLUGIN_BASENAME', \plugin_basename( __FILE__ ) );
@@ -58,7 +58,7 @@ function version() {
 function activation() {
 	\Webmention\Upgrade::maybe_upgrade();
 }
-register_activation_hook( __FILE__, '\Webmention\activation' );
+\register_activation_hook( __FILE__, '\Webmention\activation' );
 
 /**
  * `get_plugin_data` wrapper

@@ -2,9 +2,6 @@
 
 namespace Webmention;
 
-use WP_Http;
-use DOMXPath;
-use DOMDocument;
 use Webmention\Request;
 use Webmention\Response;
 
@@ -14,14 +11,14 @@ class Discovery {
 	 */
 	public static function init() {
 		// endpoint discovery
-		add_action( 'wp_head', array( static::class, 'html_header' ), 99 );
-		add_action( 'template_redirect', array( static::class, 'http_header' ) );
-		add_filter( 'host_meta', array( static::class, 'jrd_links' ) );
-		add_filter( 'webfinger_user_data', array( static::class, 'jrd_links' ) );
-		add_filter( 'webfinger_post_data', array( static::class, 'jrd_links' ) );
+		\add_action( 'wp_head', array( static::class, 'html_header' ), 99 );
+		\add_action( 'template_redirect', array( static::class, 'http_header' ) );
+		\add_filter( 'host_meta', array( static::class, 'jrd_links' ) );
+		\add_filter( 'webfinger_user_data', array( static::class, 'jrd_links' ) );
+		\add_filter( 'webfinger_post_data', array( static::class, 'jrd_links' ) );
 
-		add_filter( 'nodeinfo_data', array( static::class, 'nodeinfo' ), 10, 2 );
-		add_filter( 'nodeinfo2_data', array( static::class, 'nodeinfo2' ), 10 );
+		\add_filter( 'nodeinfo_data', array( static::class, 'nodeinfo' ), 10, 2 );
+		\add_filter( 'nodeinfo2_data', array( static::class, 'nodeinfo2' ), 10 );
 	}
 
 	/**
@@ -32,7 +29,7 @@ class Discovery {
 			return;
 		}
 
-		printf( '<link rel="webmention" href="%s" />' . PHP_EOL, get_webmention_endpoint() );
+		\printf( '<link rel="webmention" href="%s" />' . PHP_EOL, \get_webmention_endpoint() );
 	}
 
 	/**
@@ -43,7 +40,7 @@ class Discovery {
 			return;
 		}
 
-		header( sprintf( 'Link: <%s>; rel="webmention"', get_webmention_endpoint() ), false );
+		\header( \sprintf( 'Link: <%s>; rel="webmention"', \get_webmention_endpoint() ), false );
 	}
 
 	/**
@@ -52,7 +49,7 @@ class Discovery {
 	public static function jrd_links( $jrd ) {
 		$jrd['links'][] = array(
 			'rel'  => 'webmention',
-			'href' => get_webmention_endpoint(),
+			'href' => \get_webmention_endpoint(),
 		);
 
 		return $jrd;
@@ -113,17 +110,17 @@ class Discovery {
 	 * @return boolean
 	 */
 	public static function should_receive_mentions() {
-		if ( is_singular() ) {
-			return webmentions_open();
+		if ( \is_singular() ) {
+			return \webmentions_open();
 		} else {
-			$post_id = webmention_url_to_postid( get_self_link() );
+			$post_id = \webmention_url_to_postid( \get_self_link() );
 		}
 
 		if ( ! $post_id ) {
 			return false;
 		}
 
-		if ( webmentions_open( $post_id ) ) {
+		if ( \webmentions_open( $post_id ) ) {
 			return true;
 		}
 
@@ -146,28 +143,28 @@ class Discovery {
 	 */
 	public static function discover_endpoint( $url ) {
 		/** @todo Should use Filter Extension or custom preg_match instead. */
-		$parsed_url = wp_parse_url( $url );
+		$parsed_url = \wp_parse_url( $url );
 
 		if ( ! isset( $parsed_url['host'] ) ) { // Not an URL. This should never happen.
 			return false;
 		}
 
 		// do not search for a Webmention server on our own uploads
-		$uploads_dir = wp_upload_dir();
-		if ( 0 === strpos( $url, $uploads_dir['baseurl'] ) ) {
+		$uploads_dir = \wp_upload_dir();
+		if ( 0 === \strpos( $url, $uploads_dir['baseurl'] ) ) {
 			return false;
 		}
 
 		$response = Request::get( $url );
 
-		if ( is_wp_error( $response ) ) {
+		if ( \is_wp_error( $response ) ) {
 			return false;
 		}
 
 		$links = $response->get_links_by( array( 'rel' => 'webmention' ) );
 
 		if ( $links ) {
-			return WP_Http::make_absolute_url( $links[0]['uri'], $url );
+			return \WP_Http::make_absolute_url( $links[0]['uri'], $url );
 		}
 
 		return false;

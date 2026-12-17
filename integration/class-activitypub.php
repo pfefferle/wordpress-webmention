@@ -42,11 +42,11 @@ class Activitypub {
 	 * @return void
 	 */
 	public static function register_comment_types() {
-		if ( ! separate_webmentions_from_comments() ) {
+		if ( ! \separate_webmentions_from_comments() ) {
 			return;
 		}
 
-		foreach ( get_webmention_comment_types() as $slug => $type ) {
+		foreach ( \get_webmention_comment_types() as $slug => $type ) {
 			// Never replace a type ActivityPub already registered (`like`, `repost`, …).
 			if ( Comment::is_registered_comment_type( $slug ) ) {
 				continue;
