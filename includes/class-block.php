@@ -71,16 +71,16 @@ class Block {
 			array(
 				'id'            => 'webmentions_disabled',
 				'type'          => 'boolean',
-				'label'         => __( 'Disable incoming Webmentions', 'webmention' ),
-				'description'   => __( 'Do not accept incoming Webmentions for this post.', 'webmention' ),
+				'label'         => \__( 'Disable incoming Webmentions', 'webmention' ),
+				'description'   => \__( 'Do not accept incoming Webmentions for this post.', 'webmention' ),
 				'enableSorting' => false,
 				'filterBy'      => false,
 			),
 			array(
 				'id'            => 'webmentions_disabled_pings',
 				'type'          => 'boolean',
-				'label'         => __( 'Disable outgoing Webmentions', 'webmention' ),
-				'description'   => __( 'To skip a single link, add the nomention class to it.', 'webmention' ),
+				'label'         => \__( 'Disable outgoing Webmentions', 'webmention' ),
+				'description'   => \__( 'To skip a single link, add the nomention class to it.', 'webmention' ),
 				'enableSorting' => false,
 				'filterBy'      => false,
 			),
@@ -104,7 +104,7 @@ class Block {
 					'fields' => array(
 						array(
 							'id'       => 'webmention-settings',
-							'label'    => __( 'Webmentions', 'webmention' ),
+							'label'    => \__( 'Webmentions', 'webmention' ),
 							'layout'   => array( 'type' => 'panel' ),
 							'children' => array( 'webmentions_disabled', 'webmentions_disabled_pings' ),
 						),
