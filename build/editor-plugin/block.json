@@ -1,7 +1,7 @@
 {
   "name": "webmention/settings",
   "title": "Webmention Settings",
-  "description": "Per-post controls to disable incoming or outgoing Webmentions.",
+  "description": "Per-post controls to receive and send Webmentions.",
   "category": "widgets",
   "icon": "admin-comments",
   "keywords": [
