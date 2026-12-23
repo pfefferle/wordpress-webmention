@@ -4,10 +4,10 @@
 	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 	<meta name="viewport" content="width=device-width">
 	<?php
-	add_filter( 'wp_robots', 'wp_robots_no_robots' );
-	wp_robots();
+	\add_filter( 'wp_robots', 'wp_robots_no_robots' );
+	\wp_robots();
 	?>
-	<title><?php _e( 'Webmention Endpoint', 'webmention' ); ?></title>
+	<title><?php \_e( 'Webmention Endpoint', 'webmention' ); ?></title>
 	<style type="text/css">
 		html {
 			background: #f1f1f1;
@@ -115,12 +115,12 @@
 	</style>
 	</head>
 	<body id="webmention-endpint-page">
-		<p><?php echo esc_html( $data['message'] ); ?></p>
+		<p><?php echo \esc_html( $data['message'] ); ?></p>
 
-		<p id="backtoblog"><a href="<?php echo esc_url( home_url( '/' ) ); ?>">
+		<p id="backtoblog"><a href="<?php echo \esc_url( \home_url( '/' ) ); ?>">
 			<?php
 			/* translators: %s: site title */
-			printf( esc_html_x( '&larr; Back to %s', 'site', 'webmention' ), get_bloginfo( 'title', 'display' ) );
+			\printf( \esc_html_x( '&larr; Back to %s', 'site', 'webmention' ), \get_bloginfo( 'title', 'display' ) );
 			?>
 		</a></p>
 	</body>

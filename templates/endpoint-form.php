@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html <?php language_attributes(); ?>>
+<html <?php \language_attributes(); ?>>
 <head>
-	<meta charset="<?php bloginfo( 'charset' ); ?>" />
+	<meta charset="<?php \bloginfo( 'charset' ); ?>" />
 	<meta name="viewport" content="width=device-width">
 	<?php
-	add_filter( 'wp_robots', 'wp_robots_no_robots' );
-	wp_robots();
+	\add_filter( 'wp_robots', 'wp_robots_no_robots' );
+	\wp_robots();
 	?>
-	<title><?php esc_html_e( 'Webmention Endpoint', 'webmention' ); ?></title>
+	<title><?php \esc_html_e( 'Webmention Endpoint', 'webmention' ); ?></title>
 	<style type="text/css">
 		html {
 			background: #f1f1f1;
@@ -115,36 +115,36 @@
 	</style>
 	</head>
 	<body id="webmention-endpint-page">
-		<h1><?php esc_html_e( 'Send a Webmention', 'webmention' ); ?></h1>
+		<h1><?php \esc_html_e( 'Send a Webmention', 'webmention' ); ?></h1>
 		<p>
-			<?php echo wp_kses_post( __( 'Write a response on your own website and include a link to the post you’re responding to. Then submit your response’s URL here. Your response may appear after moderation. To update or remove it, edit or delete your original post and submit the same URL again. <a href="https://indieweb.org/Webmention">Learn more about Webmentions.</a>', 'webmention' ) ); ?>
+			<?php echo \wp_kses_post( \__( 'Write a response on your own website and include a link to the post you’re responding to. Then submit your response’s URL here. Your response may appear after moderation. To update or remove it, edit or delete your original post and submit the same URL again. <a href="https://indieweb.org/Webmention">Learn more about Webmentions.</a>', 'webmention' ) ); ?>
 		</p>
 
-		<?php do_action( 'webmention_endpoint_form_before_form' ); ?>
+		<?php \do_action( 'webmention_endpoint_form_before_form' ); ?>
 
-		<form id="webmention-form" action="<?php echo esc_url( get_webmention_endpoint() ); ?>" method="post">
-			<?php do_action( 'webmention_endpoint_form_before_input_fields' ); ?>
+		<form id="webmention-form" action="<?php echo \esc_url( \get_webmention_endpoint() ); ?>" method="post">
+			<?php \do_action( 'webmention_endpoint_form_before_input_fields' ); ?>
 			<p>
-				<label for="webmention-source"><?php esc_html_e( 'Your post’s URL', 'webmention' ); ?>:</label><br />
+				<label for="webmention-source"><?php \esc_html_e( 'Your post’s URL', 'webmention' ); ?>:</label><br />
 				<input id="webmention-source" type="url" autocomplete="url" required pattern="^https?:\/\/(.*)" name="source" placeholder="https://" aria-describedby="webmention-source-description" size="70" />
-				<br /><small id="webmention-source-description"><?php esc_html_e( 'Your post must include a link to the post you’re responding to.', 'webmention' ); ?></small>
+				<br /><small id="webmention-source-description"><?php \esc_html_e( 'Your post must include a link to the post you’re responding to.', 'webmention' ); ?></small>
 			</p>
 			<p>
-				<label for="webmention-target"><?php esc_html_e( 'URL of the post you’re responding to', 'webmention' ); ?>:</label><br />
+				<label for="webmention-target"><?php \esc_html_e( 'URL of the post you’re responding to', 'webmention' ); ?>:</label><br />
 				<input id="webmention-target" type="url" autocomplete="url" required pattern="^https?:\/\/(.*)" name="target" placeholder="https://" size="70" />
 			</p>
 			<p>
-				<input id="webmention-submit" type="submit" name="submit" value="<?php echo esc_attr( apply_filters( 'webmention_form_submit_text', __( 'Send Webmention', 'webmention' ) ) ); ?>" />
+				<input id="webmention-submit" type="submit" name="submit" value="<?php echo \esc_attr( \apply_filters( 'webmention_form_submit_text', \__( 'Send Webmention', 'webmention' ) ) ); ?>" />
 			</p>
 			<input id="webmention-format" type="hidden" name="format" value="html" />
-			<?php do_action( 'webmention_endpoint_form_after_input_fields' ); ?>
+			<?php \do_action( 'webmention_endpoint_form_after_input_fields' ); ?>
 		</form>
 
-		<p><?php esc_html_e( 'Webmention lets you notify a website when you publish a post that links to it.', 'webmention' ); ?> </p>
+		<p><?php \esc_html_e( 'Webmention lets you notify a website when you publish a post that links to it.', 'webmention' ); ?> </p>
 		<p>
 			<?php
 			/* Translators: placeholder will be an html link to webmention.net */
-			printf( esc_html__( 'Learn more about Webmentions at %s', 'webmention' ), '<a href="https://webmention.net">webmention.net</a>' );
+			\printf( \esc_html__( 'Learn more about Webmentions at %s', 'webmention' ), '<a href="https://webmention.net">webmention.net</a>' );
 			?>
 		</p>
 
