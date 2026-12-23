@@ -5,7 +5,7 @@
 - Tags: webmention, pingback, trackback, linkback, indieweb
 - Requires at least: 6.2
 - Tested up to: 7.2
-- Stable tag: 5.12.1
+- Stable tag: 5.13.0
 - Requires PHP: 7.4
 - License: MIT
 - License URI: https://opensource.org/licenses/MIT
@@ -118,6 +118,16 @@ While not all display options can be settings, we are looking to provide some si
 ## Changelog
 
 Project and support maintained on github at [pfefferle/wordpress-webmention](https://github.com/pfefferle/wordpress-webmention).
+
+### 5.13.0
+
+* Add the Webmention settings of a post to the Quick Edit form and the editor inspector on WordPress 7.2, with a summary of what is enabled
+* Rename the per-post settings to "Receive Webmentions" and "Send Webmentions" in all editors, the stored settings stay the same
+* Keep the reply link of core working: browsers that follow a `replytocom` link get the normal post page, so replies are nested again
+* Use `?c=ID` comment URLs as source for new comment Webmentions, the same URL the ActivityPub plugin uses for comments
+* Security: Check that a comment is public before the comment template and the receiver use it, props @goaround
+* Send the Webmention of a reply only when the reply and the comment it answers are public, and when the reply is approved later
+* Update dependencies
 
 ### 5.12.1
 
