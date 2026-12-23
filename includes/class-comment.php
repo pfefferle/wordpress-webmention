@@ -276,6 +276,16 @@ class Comment {
 			return $template;
 		}
 
+		if ( ! \webmention_is_comment_public( $wp_query->query['replytocom'] ) ) {
+			$wp_query->set_404();
+			\status_header( 404 );
+			\nocache_headers();
+
+			$template_404 = \get_404_template();
+
+			return $template_404 ? $template_404 : $template;
+		}
+
 		return \apply_filters( 'webmention_comment_template', WEBMENTION_PLUGIN_DIR . 'templates/comment.php' );
 	}
 
@@ -301,10 +311,18 @@ class Comment {
 
 		self::send_vary_header();
 
-		$comment = \get_comment( $comment_id );
+		if ( ! \webmention_is_comment_public( $comment_id ) ) {
+			global $wp_query;
 
-		if ( $comment && self::is_navigation_request() ) {
-			\wp_safe_redirect( \get_comment_link( $comment ) );
+			$wp_query->set_404();
+			\status_header( 404 );
+			\nocache_headers();
+
+			return;
+		}
+
+		if ( self::is_navigation_request() ) {
+			\wp_safe_redirect( \get_comment_link( $comment_id ) );
 			exit;
 		}
 

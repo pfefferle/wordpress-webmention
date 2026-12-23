@@ -189,6 +189,10 @@ function webmention_url_to_postid( $url ) {
 		}
 	}
 
+	if ( $id && ! \is_post_publicly_viewable( $id ) ) {
+		$id = 0;
+	}
+
 	// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 	wp_cache_set( base64_encode( $url ), $id, 'webmention_url_to_postid', 300 );
 
@@ -392,6 +396,33 @@ function is_webmention_comment_type( $comment ) {
 	}
 	$types = array( apply_filters( 'webmention_comment_type', WEBMENTION_COMMENT_TYPE ) );
 	return in_array( $comment->comment_type, $types, true );
+}
+
+/**
+ * Whether a comment is public.
+ *
+ * A public comment is approved, has a registered comment type and
+ * belongs to a public post without a password.
+ *
+ * @param int|\WP_Comment|null $comment The comment or its ID.
+ *
+ * @return boolean
+ */
+function webmention_is_comment_public( $comment ) {
+	// `get_comment()` falls back to the global comment for an empty value.
+	$comment = $comment ? \get_comment( $comment ) : null;
+
+	if ( ! $comment || '1' !== $comment->comment_approved ) {
+		return false;
+	}
+
+	if ( ! \is_registered_webmention_comment_type( \get_comment_type( $comment ) ) ) {
+		return false;
+	}
+
+	$post = \get_post( $comment->comment_post_ID );
+
+	return $post && \is_post_publicly_viewable( $post ) && ! \post_password_required( $post );
 }
 
 /**

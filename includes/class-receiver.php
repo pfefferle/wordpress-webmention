@@ -331,10 +331,13 @@ class Receiver {
 		if ( $query_string ) {
 			$query_array = array();
 			\parse_str( $query_string, $query_array );
-			if ( isset( $query_array['replytocom'] ) && \get_comment( $query_array['replytocom'] ) ) {
-				$commentdata['comment_parent'] = $query_array['replytocom'];
-			} elseif ( isset( $query_array['c'] ) && \get_comment( $query_array['c'] ) ) {
-				$commentdata['comment_parent'] = $query_array['c'];
+			foreach ( array( 'replytocom', 'c' ) as $key ) {
+				$parent = isset( $query_array[ $key ] ) ? \get_comment( $query_array[ $key ] ) : null;
+
+				if ( $parent && (int) $parent->comment_post_ID === (int) $comment_post_id && \webmention_is_comment_public( $parent ) ) {
+					$commentdata['comment_parent'] = $parent->comment_ID;
+					break;
+				}
 			}
 		}
 

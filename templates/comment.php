@@ -32,7 +32,7 @@ if ( $comment->comment_parent ) {
 	// get parent comment...
 	$parent = get_comment( $comment->comment_parent );
 	// ...and gernerate target url
-	if ( $parent->comment_author_url ) {
+	if ( \webmention_is_comment_public( $parent ) && $parent->comment_author_url ) {
 		$target = $parent->comment_author_url;
 	}
 }

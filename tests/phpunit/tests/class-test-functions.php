@@ -11,6 +11,21 @@
 class Test_Functions extends WP_UnitTestCase {
 
 	/**
+	 * Test that a URL only resolves to a post that is public.
+	 */
+	public function test_url_to_postid_needs_public_post() {
+		$post_id = self::factory()->post->create();
+
+		$this->assertSame( $post_id, webmention_url_to_postid( add_query_arg( 'p', $post_id, home_url( '/' ) ) ) );
+
+		foreach ( array( 'draft', 'pending', 'private', 'trash' ) as $status ) {
+			$post_id = self::factory()->post->create( array( 'post_status' => $status ) );
+
+			$this->assertSame( 0, webmention_url_to_postid( add_query_arg( 'p', $post_id, home_url( '/' ) ) ), $status );
+		}
+	}
+
+	/**
 	 * Test that span tags inside anchor tags are removed.
 	 */
 	public function test_sanitize_html_removes_spans_in_anchors() {
