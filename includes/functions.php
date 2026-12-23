@@ -172,13 +172,13 @@ function webmention_url_to_postid( $url ) {
 	$id = wp_cache_get( base64_encode( $url ), 'webmention_url_to_postid' );
 
 	if ( false !== $id ) {
-		return apply_filters( 'webmention_post_id', \webmention_is_post_public( $id ) ? $id : 0, $url );
+		return apply_filters( 'webmention_post_id', ( $id && \is_post_publicly_viewable( $id ) ) ? $id : 0, $url );
 	}
 
 	if ( '/' === wp_make_link_relative( trailingslashit( $url ) ) ) {
 		$id = get_option( 'webmention_home_mentions' );
 
-		return apply_filters( 'webmention_post_id', \webmention_is_post_public( $id ) ? $id : 0, $url );
+		return apply_filters( 'webmention_post_id', ( $id && \is_post_publicly_viewable( $id ) ) ? $id : 0, $url );
 	}
 
 	$id = url_to_postid( $url );
@@ -194,7 +194,7 @@ function webmention_url_to_postid( $url ) {
 	// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 	wp_cache_set( base64_encode( $url ), $id, 'webmention_url_to_postid', 300 );
 
-	return apply_filters( 'webmention_post_id', \webmention_is_post_public( $id ) ? $id : 0, $url );
+	return apply_filters( 'webmention_post_id', ( $id && \is_post_publicly_viewable( $id ) ) ? $id : 0, $url );
 }
 
 /**
@@ -399,15 +399,16 @@ function is_webmention_comment_type( $comment ) {
 /**
  * Whether a comment is public.
  *
- * A public comment is approved, has a registered comment type and
- * belongs to a public post without a password.
+ * A public comment is approved, has a comment type that is registered
+ * with this plugin or the ActivityPub plugin and belongs to a public
+ * post without a password.
  *
  * @param int|\WP_Comment|null $comment The comment or its ID.
  *
  * @return boolean
  */
 function webmention_is_comment_public( $comment ) {
-	// `get_comment()` falls back to the global comment for an empty value.
+	// `get_comment()` and `get_post()` fall back to the globals for an empty value.
 	$comment = $comment ? \get_comment( $comment ) : null;
 
 	if ( ! $comment || '1' !== $comment->comment_approved ) {
@@ -423,21 +424,7 @@ function webmention_is_comment_public( $comment ) {
 		return false;
 	}
 
-	return \webmention_is_post_public( $comment->comment_post_ID );
-}
-
-/**
- * Whether a post is public.
- *
- * A public post is publicly viewable and has no password.
- *
- * @param int|\WP_Post|null $post The post or its ID.
- *
- * @return boolean
- */
-function webmention_is_post_public( $post ) {
-	// `get_post()` falls back to the global post for an empty value.
-	$post = $post ? \get_post( $post ) : null;
+	$post = $comment->comment_post_ID ? \get_post( $comment->comment_post_ID ) : null;
 
 	return $post && \is_post_publicly_viewable( $post ) && '' === $post->post_password;
 }

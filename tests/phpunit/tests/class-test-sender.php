@@ -168,6 +168,14 @@ class Test_Sender extends WP_UnitTestCase {
 
 		$this->assertNotFalse( wp_next_scheduled( 'webmention_comment_post', array( $comment_id ) ) );
 		$this->assertFalse( wp_next_scheduled( 'webmention_comment_post', array( $parent_id ) ) );
+
+		// A reply that is not approved itself is not scheduled.
+		wp_unschedule_hook( 'webmention_comment_post' );
+		wp_set_comment_status( $comment_id, 'hold' );
+		wp_set_comment_status( $parent_id, 'hold' );
+		wp_set_comment_status( $parent_id, 'approve' );
+
+		$this->assertFalse( wp_next_scheduled( 'webmention_comment_post', array( $comment_id ) ) );
 	}
 
 	/**

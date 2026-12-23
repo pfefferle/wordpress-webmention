@@ -110,6 +110,7 @@ class Sender {
 		$comment_ids = \get_comments(
 			array(
 				'parent' => $comment->comment_ID,
+				'status' => 'approve',
 				'fields' => 'ids',
 			)
 		);

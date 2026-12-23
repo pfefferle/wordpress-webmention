@@ -220,11 +220,10 @@ class Test_Receiver extends WP_UnitTestCase {
 		);
 
 		$posts = array(
-			'draft'    => array( 'post_status' => 'draft' ),
-			'pending'  => array( 'post_status' => 'pending' ),
-			'private'  => array( 'post_status' => 'private' ),
-			'trash'    => array( 'post_status' => 'trash' ),
-			'password' => array( 'post_password' => 'secret' ),
+			'draft'   => array( 'post_status' => 'draft' ),
+			'pending' => array( 'post_status' => 'pending' ),
+			'private' => array( 'post_status' => 'private' ),
+			'trash'   => array( 'post_status' => 'trash' ),
 		);
 
 		foreach ( $posts as $status => $post ) {

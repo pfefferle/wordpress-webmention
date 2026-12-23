@@ -19,11 +19,10 @@ class Test_Functions extends WP_UnitTestCase {
 		$this->assertSame( $post_id, webmention_url_to_postid( add_query_arg( 'p', $post_id, home_url( '/' ) ) ) );
 
 		$posts = array(
-			'draft'    => array( 'post_status' => 'draft' ),
-			'pending'  => array( 'post_status' => 'pending' ),
-			'private'  => array( 'post_status' => 'private' ),
-			'trash'    => array( 'post_status' => 'trash' ),
-			'password' => array( 'post_password' => 'secret' ),
+			'draft'   => array( 'post_status' => 'draft' ),
+			'pending' => array( 'post_status' => 'pending' ),
+			'private' => array( 'post_status' => 'private' ),
+			'trash'   => array( 'post_status' => 'trash' ),
 		);
 
 		foreach ( $posts as $status => $post ) {
@@ -31,6 +30,11 @@ class Test_Functions extends WP_UnitTestCase {
 
 			$this->assertSame( 0, webmention_url_to_postid( add_query_arg( 'p', $post_id, home_url( '/' ) ) ), $status );
 		}
+
+		// A post with a password is still found.
+		$post_id = self::factory()->post->create( array( 'post_password' => 'secret' ) );
+
+		$this->assertSame( $post_id, webmention_url_to_postid( add_query_arg( 'p', $post_id, home_url( '/' ) ) ) );
 
 		// A post that is cached as found and is not public any more.
 		$post_id = self::factory()->post->create();
