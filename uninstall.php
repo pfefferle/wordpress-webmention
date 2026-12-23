@@ -8,7 +8,7 @@
  */
 
 // If uninstall not called from WordPress, exit.
-if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+if ( ! \defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
@@ -39,7 +39,7 @@ $options = array(
 );
 
 foreach ( $options as $option ) {
-	delete_option( $option );
+	\delete_option( $option );
 }
 
 /**
@@ -47,14 +47,14 @@ foreach ( $options as $option ) {
  */
 global $wp_filesystem;
 
-if ( ! function_exists( 'WP_Filesystem' ) ) {
+if ( ! \function_exists( 'WP_Filesystem' ) ) {
 	require_once ABSPATH . 'wp-admin/includes/file.php';
 }
 
-WP_Filesystem();
+\WP_Filesystem();
 
 if ( $wp_filesystem ) {
-	$upload_dir     = wp_get_upload_dir();
+	$upload_dir     = \wp_get_upload_dir();
 	$webmention_dir = $upload_dir['basedir'] . '/webmention';
 
 	// Delete the entire webmention directory recursively.
