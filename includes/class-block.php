@@ -64,23 +64,49 @@ class Block {
 	}
 
 	/**
-	 * Register the incoming and outgoing settings for DataViews and DataForm.
+	 * Register the receive and send settings and their summary for DataViews and DataForm.
 	 */
 	public static function register_entity_fields() {
 		$fields = array(
 			array(
-				'id'            => 'webmentions_disabled',
+				'id'            => 'webmention_receive',
 				'type'          => 'boolean',
-				'label'         => \__( 'Disable incoming Webmentions', 'webmention' ),
-				'description'   => \__( 'Do not accept incoming Webmentions for this post.', 'webmention' ),
+				'label'         => \__( 'Receive Webmentions', 'webmention' ),
+				'description'   => \__( 'Accept Webmentions from sites that link here.', 'webmention' ),
 				'enableSorting' => false,
 				'filterBy'      => false,
 			),
 			array(
-				'id'            => 'webmentions_disabled_pings',
+				'id'            => 'webmention_send',
 				'type'          => 'boolean',
-				'label'         => \__( 'Disable outgoing Webmentions', 'webmention' ),
-				'description'   => \__( 'To skip a single link, add the nomention class to it.', 'webmention' ),
+				'label'         => \__( 'Send Webmentions', 'webmention' ),
+				'description'   => \__( 'Notify the sites linked here. To skip a single link, add the nomention class to it.', 'webmention' ),
+				'enableSorting' => false,
+				'filterBy'      => false,
+			),
+			// The summary of both settings, like the Discussion field of core.
+			array(
+				'id'            => 'webmention_status',
+				'type'          => 'text',
+				'label'         => \__( 'Webmentions', 'webmention' ),
+				'elements'      => array(
+					array(
+						'value' => 'enabled',
+						'label' => \__( 'Enabled', 'webmention' ),
+					),
+					array(
+						'value' => 'receive-only',
+						'label' => \__( 'Receive only', 'webmention' ),
+					),
+					array(
+						'value' => 'send-only',
+						'label' => \__( 'Send only', 'webmention' ),
+					),
+					array(
+						'value' => 'disabled',
+						'label' => \__( 'Disabled', 'webmention' ),
+					),
+				),
 				'enableSorting' => false,
 				'filterBy'      => false,
 			),
@@ -105,8 +131,11 @@ class Block {
 						array(
 							'id'       => 'webmention-settings',
 							'label'    => \__( 'Webmentions', 'webmention' ),
-							'layout'   => array( 'type' => 'panel' ),
-							'children' => array( 'webmentions_disabled', 'webmentions_disabled_pings' ),
+							'layout'   => array(
+								'type'    => 'panel',
+								'summary' => 'webmention_status',
+							),
+							'children' => array( 'webmention_receive', 'webmention_send' ),
 						),
 					),
 				),
