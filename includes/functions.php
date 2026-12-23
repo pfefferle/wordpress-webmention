@@ -172,11 +172,13 @@ function webmention_url_to_postid( $url ) {
 	$id = wp_cache_get( base64_encode( $url ), 'webmention_url_to_postid' );
 
 	if ( false !== $id ) {
-		return apply_filters( 'webmention_post_id', ( $id && \is_post_publicly_viewable( $id ) ) ? $id : 0, $url );
+		return apply_filters( 'webmention_post_id', \webmention_is_post_public( $id ) ? $id : 0, $url );
 	}
 
 	if ( '/' === wp_make_link_relative( trailingslashit( $url ) ) ) {
-		return apply_filters( 'webmention_post_id', get_option( 'webmention_home_mentions' ), $url );
+		$id = get_option( 'webmention_home_mentions' );
+
+		return apply_filters( 'webmention_post_id', \webmention_is_post_public( $id ) ? $id : 0, $url );
 	}
 
 	$id = url_to_postid( $url );
@@ -192,7 +194,7 @@ function webmention_url_to_postid( $url ) {
 	// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 	wp_cache_set( base64_encode( $url ), $id, 'webmention_url_to_postid', 300 );
 
-	return apply_filters( 'webmention_post_id', ( $id && \is_post_publicly_viewable( $id ) ) ? $id : 0, $url );
+	return apply_filters( 'webmention_post_id', \webmention_is_post_public( $id ) ? $id : 0, $url );
 }
 
 /**
@@ -405,20 +407,39 @@ function is_webmention_comment_type( $comment ) {
  * @return boolean
  */
 function webmention_is_comment_public( $comment ) {
-	// `get_comment()` and `get_post()` fall back to the globals for an empty value.
+	// `get_comment()` falls back to the global comment for an empty value.
 	$comment = $comment ? \get_comment( $comment ) : null;
 
 	if ( ! $comment || '1' !== $comment->comment_approved ) {
 		return false;
 	}
 
-	if ( ! \is_registered_webmention_comment_type( \get_comment_type( $comment ) ) ) {
+	$type = \get_comment_type( $comment );
+
+	// The ActivityPub plugin uses the same comment URLs for its own comment types.
+	$is_activitypub_type = \method_exists( '\Activitypub\Comment', 'is_registered_comment_type' ) && \Activitypub\Comment::is_registered_comment_type( $type );
+
+	if ( ! $is_activitypub_type && ! \is_registered_webmention_comment_type( $type ) ) {
 		return false;
 	}
 
-	$post = $comment->comment_post_ID ? \get_post( $comment->comment_post_ID ) : null;
+	return \webmention_is_post_public( $comment->comment_post_ID );
+}
 
-	return $post && \is_post_publicly_viewable( $post ) && ! \post_password_required( $post );
+/**
+ * Whether a post is public.
+ *
+ * A public post is publicly viewable and has no password.
+ *
+ * @param int|\WP_Post|null $post The post or its ID.
+ *
+ * @return boolean
+ */
+function webmention_is_post_public( $post ) {
+	// `get_post()` falls back to the global post for an empty value.
+	$post = $post ? \get_post( $post ) : null;
+
+	return $post && \is_post_publicly_viewable( $post ) && '' === $post->post_password;
 }
 
 /**

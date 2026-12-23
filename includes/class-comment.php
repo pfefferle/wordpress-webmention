@@ -311,14 +311,24 @@ class Comment {
 
 		self::send_vary_header();
 
-		if ( ! \webmention_is_comment_public( $comment_id ) ) {
-			global $wp_query;
+		global $wp_query;
 
+		// A template can read the comment from both query vars.
+		$is_public = \webmention_is_comment_public( $comment_id ) && ( ! isset( $wp_query->query['replytocom'] ) || \webmention_is_comment_public( $wp_query->query['replytocom'] ) );
+
+		if ( ! $is_public ) {
 			$wp_query->set_404();
 			\status_header( 404 );
 			\nocache_headers();
 
-			return;
+			// The request ends here, like for every other comment URL with a "c" query-param.
+			$template_404 = \get_404_template();
+
+			if ( $template_404 ) {
+				include $template_404;
+			}
+
+			exit;
 		}
 
 		if ( self::is_navigation_request() ) {

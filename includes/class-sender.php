@@ -96,7 +96,7 @@ class Sender {
 	}
 
 	/**
-	 * Schedule the Webmentions of a comment that got approved.
+	 * Schedule the Webmentions of a comment that got approved and of its replies.
 	 *
 	 * @param string      $new_status The new comment status.
 	 * @param string      $old_status The old comment status.
@@ -107,7 +107,20 @@ class Sender {
 			return;
 		}
 
-		\wp_schedule_single_event( \time(), 'webmention_comment_post', array( (int) $comment->comment_ID ) );
+		$comment_ids = \get_comments(
+			array(
+				'parent' => $comment->comment_ID,
+				'fields' => 'ids',
+			)
+		);
+
+		if ( $comment->comment_parent ) {
+			$comment_ids[] = $comment->comment_ID;
+		}
+
+		foreach ( $comment_ids as $comment_id ) {
+			\wp_schedule_single_event( \time(), 'webmention_comment_post', array( (int) $comment_id ) );
+		}
 	}
 
 	/**

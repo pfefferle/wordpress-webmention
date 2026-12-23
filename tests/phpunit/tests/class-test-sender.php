@@ -154,12 +154,20 @@ class Test_Sender extends WP_UnitTestCase {
 
 		$this->assertSame( 1, $sent );
 
+		wp_unschedule_hook( 'webmention_comment_post' );
+
 		// A reply to a comment that is not public is not sent.
 		wp_set_comment_status( $parent_id, 'hold' );
 
 		Sender::comment_post( $comment_id );
 
 		$this->assertSame( 1, $sent );
+
+		// It is scheduled when that comment is approved. The comment itself has no parent and is not.
+		wp_set_comment_status( $parent_id, 'approve' );
+
+		$this->assertNotFalse( wp_next_scheduled( 'webmention_comment_post', array( $comment_id ) ) );
+		$this->assertFalse( wp_next_scheduled( 'webmention_comment_post', array( $parent_id ) ) );
 	}
 
 	/**

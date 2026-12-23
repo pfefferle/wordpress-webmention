@@ -44,6 +44,16 @@ class Test_Comment extends WP_UnitTestCase {
 				return $this->template;
 			}
 		);
+		// Stand-in for the 404 template of the theme.
+		$this->template_404 = get_temp_dir() . 'webmention-test-404-template.php';
+		file_put_contents( $this->template_404, '<?php throw new Exception( "not-found" );' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+
+		add_filter(
+			'404_template',
+			function () {
+				return $this->template_404;
+			}
+		);
 		add_filter(
 			'wp_redirect',
 			function ( $location ) {
@@ -56,8 +66,9 @@ class Test_Comment extends WP_UnitTestCase {
 	 * Tear down test.
 	 */
 	public function tear_down() {
-		unset( $_SERVER['HTTP_SEC_FETCH_MODE'] );
+		unset( $_SERVER['HTTP_SEC_FETCH_MODE'], $_COOKIE[ 'wp-postpass_' . COOKIEHASH ] );
 		wp_delete_file( $this->template );
+		wp_delete_file( $this->template_404 );
 
 		parent::tear_down();
 	}
@@ -163,6 +174,36 @@ class Test_Comment extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Assert that the c URL answers with the 404 template and ends the request.
+	 */
+	private function assert_c_is_not_found() {
+		$message = '';
+
+		try {
+			Comment::comment_template_redirect();
+		} catch ( Exception $e ) {
+			$message = $e->getMessage();
+		}
+
+		$this->assertSame( 'not-found', $message );
+		$this->assertTrue( is_404() );
+	}
+
+	/**
+	 * Test that the comment types of the ActivityPub plugin are public as well.
+	 */
+	public function test_activitypub_comment_types_are_public() {
+		$comment_id = $this->create_comment( array( 'comment_type' => 'quote' ), array() );
+
+		$this->assertFalse( webmention_is_comment_public( $comment_id ) );
+
+		require_once dirname( __DIR__ ) . '/data/class-activitypub-comment.php';
+
+		$this->assertTrue( webmention_is_comment_public( $comment_id ) );
+		$this->assertFalse( webmention_is_comment_public( $this->create_comment( array( 'comment_type' => 'note' ), array() ) ) );
+	}
+
+	/**
 	 * Test that approved comments of every registered type on a public post are public.
 	 */
 	public function test_registered_comment_types_are_public() {
@@ -199,6 +240,13 @@ class Test_Comment extends WP_UnitTestCase {
 		$this->assertFalse( webmention_is_comment_public( PHP_INT_MAX ) );
 		$this->assertFalse( webmention_is_comment_public( self::factory()->comment->create( array( 'comment_post_ID' => 0 ) ) ) );
 
+		// A visitor who entered the password of a post gets the same answer as everyone else.
+		require_once ABSPATH . WPINC . '/class-phpass.php';
+
+		$_COOKIE[ 'wp-postpass_' . COOKIEHASH ] = ( new PasswordHash( 8, true ) )->HashPassword( 'secret' );
+
+		$this->assertFalse( webmention_is_comment_public( $this->create_comment( array(), array( 'post_password' => 'secret' ) ) ) );
+
 		$GLOBALS['post'] = get_post( self::factory()->post->create() ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
 		$this->assertFalse( webmention_is_comment_public( self::factory()->comment->create( array( 'comment_post_ID' => 0 ) ) ) );
@@ -230,8 +278,32 @@ class Test_Comment extends WP_UnitTestCase {
 	public function test_c_is_not_found( $comment, $post ) {
 		$this->go_to( add_query_arg( 'c', $this->create_comment( $comment, $post ), home_url( '/' ) ) );
 
-		$this->assertNull( Comment::comment_template_redirect() );
-		$this->assertTrue( is_404() );
+		$this->assert_c_is_not_found();
+
+		// The same with a public comment in the other query var, and the other way round.
+		$this->go_to(
+			add_query_arg(
+				array(
+					'c'          => $this->create_comment( $comment, $post ),
+					'replytocom' => $this->comment_id,
+				),
+				home_url( '/' )
+			)
+		);
+
+		$this->assert_c_is_not_found();
+
+		$this->go_to(
+			add_query_arg(
+				array(
+					'c'          => $this->comment_id,
+					'replytocom' => $this->create_comment( $comment, $post ),
+				),
+				home_url( '/' )
+			)
+		);
+
+		$this->assert_c_is_not_found();
 	}
 
 	/**
@@ -246,8 +318,7 @@ class Test_Comment extends WP_UnitTestCase {
 		$_SERVER['HTTP_SEC_FETCH_MODE'] = 'navigate';
 		$this->go_to( add_query_arg( 'c', $this->create_comment( $comment, $post ), home_url( '/' ) ) );
 
-		$this->assertNull( Comment::comment_template_redirect() );
-		$this->assertTrue( is_404() );
+		$this->assert_c_is_not_found();
 	}
 
 	/**
@@ -259,8 +330,7 @@ class Test_Comment extends WP_UnitTestCase {
 		$this->assertTrue( is_404() );
 
 		$this->go_to( add_query_arg( 'c', PHP_INT_MAX, home_url( '/' ) ) );
-		$this->assertNull( Comment::comment_template_redirect() );
-		$this->assertTrue( is_404() );
+		$this->assert_c_is_not_found();
 	}
 
 	/**

@@ -18,8 +18,16 @@ class Test_Functions extends WP_UnitTestCase {
 
 		$this->assertSame( $post_id, webmention_url_to_postid( add_query_arg( 'p', $post_id, home_url( '/' ) ) ) );
 
-		foreach ( array( 'draft', 'pending', 'private', 'trash' ) as $status ) {
-			$post_id = self::factory()->post->create( array( 'post_status' => $status ) );
+		$posts = array(
+			'draft'    => array( 'post_status' => 'draft' ),
+			'pending'  => array( 'post_status' => 'pending' ),
+			'private'  => array( 'post_status' => 'private' ),
+			'trash'    => array( 'post_status' => 'trash' ),
+			'password' => array( 'post_password' => 'secret' ),
+		);
+
+		foreach ( $posts as $status => $post ) {
+			$post_id = self::factory()->post->create( $post );
 
 			$this->assertSame( 0, webmention_url_to_postid( add_query_arg( 'p', $post_id, home_url( '/' ) ) ), $status );
 		}
@@ -43,6 +51,20 @@ class Test_Functions extends WP_UnitTestCase {
 		wp_publish_post( $post_id );
 
 		$this->assertSame( $post_id, webmention_url_to_postid( $url ) );
+
+		// The same for the page that collects the mentions of the home page.
+		update_option( 'webmention_home_mentions', $post_id );
+
+		$this->assertEquals( $post_id, webmention_url_to_postid( home_url( '/' ) ) );
+
+		wp_update_post(
+			array(
+				'ID'          => $post_id,
+				'post_status' => 'private',
+			)
+		);
+
+		$this->assertSame( 0, webmention_url_to_postid( home_url( '/' ) ) );
 	}
 
 	/**

@@ -372,6 +372,11 @@ class Receiver {
 	 * @return \WP_REST_Response|\WP_Error The response or an error.
 	 */
 	public static function process( $commentdata ) {
+		// The parent can change between the request and a scheduled run.
+		if ( ! empty( $commentdata['comment_parent'] ) && ! \webmention_is_comment_public( $commentdata['comment_parent'] ) ) {
+			$commentdata['comment_parent'] = '';
+		}
+
 		/**
 		 * Filter Comment Data for Webmentions.
 		 *

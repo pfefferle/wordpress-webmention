@@ -179,6 +179,36 @@ class Test_Receiver extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that the parent is checked again when the Webmention is processed.
+	 */
+	public function test_process_needs_public_parent() {
+		$parents = array();
+
+		add_filter(
+			'webmention_comment_data',
+			function ( $commentdata ) use ( &$parents ) {
+				$parents[] = $commentdata['comment_parent'];
+				// Stop processing, only the comment data is needed.
+				return new WP_Error( 'test_stop' );
+			},
+			0
+		);
+
+		$public = self::factory()->comment->create( array( 'comment_post_ID' => $this->post->ID ) );
+		$hidden = self::factory()->comment->create(
+			array(
+				'comment_post_ID'  => $this->post->ID,
+				'comment_approved' => '0',
+			)
+		);
+
+		Receiver::process( array( 'comment_parent' => $public ) );
+		Receiver::process( array( 'comment_parent' => $hidden ) );
+
+		$this->assertSame( array( $public, '' ), $parents );
+	}
+
+	/**
 	 * Test that a target that is not public is not a valid target.
 	 */
 	public function test_target_needs_public_post() {
@@ -189,8 +219,16 @@ class Test_Receiver extends WP_UnitTestCase {
 			}
 		);
 
-		foreach ( array( 'draft', 'pending', 'private', 'trash' ) as $status ) {
-			$post_id = self::factory()->post->create( array( 'post_status' => $status ) );
+		$posts = array(
+			'draft'    => array( 'post_status' => 'draft' ),
+			'pending'  => array( 'post_status' => 'pending' ),
+			'private'  => array( 'post_status' => 'private' ),
+			'trash'    => array( 'post_status' => 'trash' ),
+			'password' => array( 'post_password' => 'secret' ),
+		);
+
+		foreach ( $posts as $status => $post ) {
+			$post_id = self::factory()->post->create( $post );
 
 			$request = new WP_REST_Request( 'POST', '/webmention/1.0/endpoint' );
 			$request->set_param( 'source', self::SOURCE );
