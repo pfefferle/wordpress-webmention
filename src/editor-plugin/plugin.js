@@ -54,13 +54,15 @@ const EditorPlugin = () => {
 								help={ createInterpolateElement( field.help, {
 									code: <code />,
 								} ) }
-								checked={ getFieldValue( meta, field.metaKey ) }
+								checked={
+									! getFieldValue( meta, field.metaKey )
+								}
 								onChange={ ( value ) =>
 									setMeta(
 										setFieldValue(
 											meta,
 											field.metaKey,
-											value
+											! value
 										)
 									)
 								}

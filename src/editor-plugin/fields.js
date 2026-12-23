@@ -11,22 +11,23 @@ import { __ } from '@wordpress/i18n';
 /**
  * Per-post Webmention settings fields.
  *
- * Each field maps a checkbox to a post meta key.
+ * Each field maps a checkbox to a post meta key. The meta keys store "disabled",
+ * the checkboxes show "enabled".
  */
 export const WEBMENTION_FIELDS = [
 	{
 		metaKey: 'webmentions_disabled',
-		label: __( 'Disable incoming', 'webmention' ),
+		label: __( 'Receive Webmentions', 'webmention' ),
 		help: __(
-			'Do not accept incoming Webmentions for this post.',
+			'Accept Webmentions from sites that link here.',
 			'webmention'
 		),
 	},
 	{
 		metaKey: 'webmentions_disabled_pings',
-		label: __( 'Disable outgoing', 'webmention' ),
+		label: __( 'Send Webmentions', 'webmention' ),
 		help: __(
-			'Do not send Webmentions for this post. To skip a single link, add the <code>nomention</code> class to it.',
+			'Notify the sites linked here. To skip a single link, add the <code>nomention</code> class to it.',
 			'webmention'
 		),
 	},
