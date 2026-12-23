@@ -31,6 +31,8 @@ class Sender {
 		\add_action( 'untrash_post', array( self::class, 'untrash_post' ), 1 );
 
 		\add_action( 'comment_post', array( static::class, 'comment_post' ) );
+		\add_action( 'comment_unapproved_to_approved', array( static::class, 'comment_post' ) );
+		\add_action( 'comment_spam_to_approved', array( static::class, 'comment_post' ) );
 
 		// remote delete posts
 		\add_action( 'webmention_delete', array( static::class, 'send_webmentions' ) );
@@ -94,14 +96,15 @@ class Sender {
 	}
 
 	/**
-	 * Send Webmentions on new comments.
+	 * Send Webmentions on new and on approved comments.
 	 *
-	 * @param int $id the post id.
+	 * @param int|\WP_Comment $id The comment or its ID.
 	 */
 	public static function comment_post( $id ) {
 		$comment = \get_comment( $id );
 
-		if ( ! $comment ) {
+		// The source URL of the Webmention only works for public comments.
+		if ( ! $comment || ! \webmention_is_comment_public( $comment ) ) {
 			return;
 		}
 

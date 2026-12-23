@@ -112,6 +112,43 @@ class Test_Sender extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that a reply is sent when it is approved, not before.
+	 */
+	public function test_comment_post_waits_for_approval() {
+		$parent_id  = self::factory()->comment->create(
+			array(
+				'comment_post_ID' => $this->post->ID,
+				'comment_meta'    => array( 'webmention_source_url' => 'https://example.org/reply' ),
+			)
+		);
+		$comment_id = self::factory()->comment->create(
+			array(
+				'comment_post_ID'  => $this->post->ID,
+				'comment_parent'   => $parent_id,
+				'comment_approved' => '0',
+			)
+		);
+
+		$sent = 0;
+		add_action(
+			'send_webmention',
+			function () use ( &$sent ) {
+				++$sent;
+			},
+			1
+		);
+		remove_action( 'send_webmention', array( Sender::class, 'send_webmention' ) );
+
+		Sender::comment_post( $comment_id );
+
+		$this->assertSame( 0, $sent );
+
+		wp_set_comment_status( $comment_id, 'approve' );
+
+		$this->assertSame( 1, $sent );
+	}
+
+	/**
 	 * Test that links added by shortcodes are sent Webmentions.
 	 */
 	public function test_send_webmentions_includes_shortcode_links() {

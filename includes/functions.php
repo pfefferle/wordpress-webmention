@@ -409,7 +409,7 @@ function is_webmention_comment_type( $comment ) {
  * @return boolean
  */
 function webmention_is_comment_public( $comment ) {
-	// `get_comment()` falls back to the global comment for an empty value.
+	// `get_comment()` and `get_post()` fall back to the globals for an empty value.
 	$comment = $comment ? \get_comment( $comment ) : null;
 
 	if ( ! $comment || '1' !== $comment->comment_approved ) {
@@ -420,7 +420,7 @@ function webmention_is_comment_public( $comment ) {
 		return false;
 	}
 
-	$post = \get_post( $comment->comment_post_ID );
+	$post = $comment->comment_post_ID ? \get_post( $comment->comment_post_ID ) : null;
 
 	return $post && \is_post_publicly_viewable( $post ) && ! \post_password_required( $post );
 }

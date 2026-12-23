@@ -183,20 +183,24 @@ class Test_Comment extends WP_UnitTestCase {
 	 * @param array $comment Comment arguments.
 	 * @param array $post    Post arguments.
 	 */
-	public function test_is_public_is_false( $comment, $post ) {
+	public function test_comment_is_not_public( $comment, $post ) {
 		$this->assertFalse( webmention_is_comment_public( $this->create_comment( $comment, $post ) ) );
 	}
 
 	/**
 	 * Test that a missing comment and a comment without a post are not public.
 	 */
-	public function test_is_public_needs_comment_and_post() {
+	public function test_public_comment_needs_comment_and_post() {
 		$GLOBALS['comment'] = get_comment( $this->comment_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
 		$this->assertFalse( webmention_is_comment_public( null ) );
 		$this->assertFalse( webmention_is_comment_public( '' ) );
 		$this->assertFalse( webmention_is_comment_public( 0 ) );
 		$this->assertFalse( webmention_is_comment_public( PHP_INT_MAX ) );
+		$this->assertFalse( webmention_is_comment_public( self::factory()->comment->create( array( 'comment_post_ID' => 0 ) ) ) );
+
+		$GLOBALS['post'] = get_post( self::factory()->post->create() ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
 		$this->assertFalse( webmention_is_comment_public( self::factory()->comment->create( array( 'comment_post_ID' => 0 ) ) ) );
 	}
 
@@ -292,4 +296,40 @@ class Test_Comment extends WP_UnitTestCase {
 			$this->assertSame( '1' === $approved, str_contains( $output, 'https://parent.example/' . $approved ) );
 		}
 	}
+	/**
+	 * Test that the comment template answers with a 404 for a non-public comment,
+	 * whichever query var it is read from.
+	 *
+	 * @dataProvider data_non_public_comments
+	 *
+	 * @param array $comment The comment data.
+	 * @param array $post    The post data.
+	 */
+	public function test_comment_template_is_not_found( $comment, $post ) {
+		// Without a theme template, the comment template ends with `wp_die()`.
+		add_filter( '404_template', '__return_empty_string' );
+
+		$this->go_to(
+			add_query_arg(
+				array(
+					'c'          => $this->comment_id,
+					'replytocom' => $this->create_comment( $comment, $post ),
+				),
+				home_url( '/' )
+			)
+		);
+
+		$died = false;
+
+		ob_start();
+		try {
+			include WEBMENTION_PLUGIN_DIR . 'templates/comment.php';
+		} catch ( WPDieException $e ) {
+			$died = true;
+		}
+		ob_end_clean();
+
+		$this->assertTrue( $died );
+	}
+
 }
