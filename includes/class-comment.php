@@ -276,6 +276,16 @@ class Comment {
 			return $template;
 		}
 
+		if ( ! \webmention_is_comment_public( $wp_query->query['replytocom'] ) ) {
+			$wp_query->set_404();
+			\status_header( 404 );
+			\nocache_headers();
+
+			$template_404 = \get_404_template();
+
+			return $template_404 ? $template_404 : $template;
+		}
+
 		return \apply_filters( 'webmention_comment_template', WEBMENTION_PLUGIN_DIR . 'templates/comment.php' );
 	}
 
@@ -301,10 +311,33 @@ class Comment {
 
 		self::send_vary_header();
 
-		$comment = \get_comment( $comment_id );
+		global $wp_query;
 
-		if ( $comment && self::is_navigation_request() ) {
-			\wp_safe_redirect( \get_comment_link( $comment ) );
+		// A template can read the comment from both query vars.
+		$is_public = \webmention_is_comment_public( $comment_id ) && ( ! isset( $wp_query->query['replytocom'] ) || \webmention_is_comment_public( $wp_query->query['replytocom'] ) );
+
+		if ( ! $is_public ) {
+			$wp_query->set_404();
+			\status_header( 404 );
+			\nocache_headers();
+
+			// The request ends here, like for every other comment URL with a "c" query-param.
+			$template_404 = \get_404_template();
+
+			// Like core, use the index template if the theme has no 404 template.
+			if ( ! $template_404 ) {
+				$template_404 = \get_index_template();
+			}
+
+			if ( $template_404 ) {
+				include $template_404;
+			}
+
+			exit;
+		}
+
+		if ( self::is_navigation_request() ) {
+			\wp_safe_redirect( \get_comment_link( $comment_id ) );
 			exit;
 		}
 

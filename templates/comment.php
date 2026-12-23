@@ -3,8 +3,8 @@ global $wp_query, $post, $comment;
 $comment_id = \esc_attr( isset( $wp_query->query['replytocom'] ) ? $wp_query->query['replytocom'] : $wp_query->query['c'] );
 $comment    = \get_comment( $comment_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
-// load 404 if the comment ID is not valid
-if ( ! $comment ) {
+// load 404 if the comment is not public
+if ( ! \webmention_is_comment_public( $comment ) ) {
 	\status_header( 404 );
 	\nocache_headers();
 	// check if theme has a 404.php template
@@ -32,7 +32,7 @@ if ( $comment->comment_parent ) {
 	// get parent comment...
 	$parent = \get_comment( $comment->comment_parent );
 	// ...and gernerate target url
-	if ( $parent->comment_author_url ) {
+	if ( \webmention_is_comment_public( $parent ) && $parent->comment_author_url ) {
 		$target = $parent->comment_author_url;
 	}
 }

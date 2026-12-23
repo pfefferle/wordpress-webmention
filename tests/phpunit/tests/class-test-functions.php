@@ -11,6 +11,67 @@
 class Test_Functions extends WP_UnitTestCase {
 
 	/**
+	 * Test that a URL only resolves to a post that is public.
+	 */
+	public function test_url_to_postid_needs_public_post() {
+		$post_id = self::factory()->post->create();
+
+		$this->assertSame( $post_id, webmention_url_to_postid( add_query_arg( 'p', $post_id, home_url( '/' ) ) ) );
+
+		$posts = array(
+			'draft'   => array( 'post_status' => 'draft' ),
+			'pending' => array( 'post_status' => 'pending' ),
+			'private' => array( 'post_status' => 'private' ),
+			'trash'   => array( 'post_status' => 'trash' ),
+		);
+
+		foreach ( $posts as $status => $post ) {
+			$post_id = self::factory()->post->create( $post );
+
+			$this->assertSame( 0, webmention_url_to_postid( add_query_arg( 'p', $post_id, home_url( '/' ) ) ), $status );
+		}
+
+		// A post with a password is still found.
+		$post_id = self::factory()->post->create( array( 'post_password' => 'secret' ) );
+
+		$this->assertSame( $post_id, webmention_url_to_postid( add_query_arg( 'p', $post_id, home_url( '/' ) ) ) );
+
+		// A post that is cached as found and is not public any more.
+		$post_id = self::factory()->post->create();
+		$url     = add_query_arg( 'p', $post_id, home_url( '/' ) );
+
+		$this->assertSame( $post_id, webmention_url_to_postid( $url ) );
+
+		wp_update_post(
+			array(
+				'ID'          => $post_id,
+				'post_status' => 'private',
+			)
+		);
+
+		$this->assertSame( 0, webmention_url_to_postid( $url ) );
+
+		// And the other way round.
+		wp_publish_post( $post_id );
+
+		$this->assertSame( $post_id, webmention_url_to_postid( $url ) );
+
+		// The same for the page that collects the mentions of the home page.
+		update_option( 'webmention_home_mentions', $post_id );
+
+		$this->assertEquals( $post_id, webmention_url_to_postid( home_url( '/' ) ) );
+
+		wp_update_post(
+			array(
+				'ID'          => $post_id,
+				'post_status' => 'private',
+			)
+		);
+
+		$this->assertSame( 0, webmention_url_to_postid( home_url( '/' ) ) );
+	}
+
+	/**
 	 * Test that span tags inside anchor tags are removed.
 	 */
 	public function test_sanitize_html_removes_spans_in_anchors() {

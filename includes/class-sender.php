@@ -31,6 +31,8 @@ class Sender {
 		\add_action( 'untrash_post', array( self::class, 'untrash_post' ), 1 );
 
 		\add_action( 'comment_post', array( static::class, 'comment_post' ) );
+		\add_action( 'transition_comment_status', array( static::class, 'approved_hook' ), 10, 3 );
+		\add_action( 'webmention_comment_post', array( static::class, 'comment_post' ) );
 
 		// remote delete posts
 		\add_action( 'webmention_delete', array( static::class, 'send_webmentions' ) );
@@ -94,19 +96,49 @@ class Sender {
 	}
 
 	/**
-	 * Send Webmentions on new comments.
+	 * Schedule the Webmentions of a comment that got approved and of its replies.
 	 *
-	 * @param int $id the post id.
+	 * @param string      $new_status The new comment status.
+	 * @param string      $old_status The old comment status.
+	 * @param \WP_Comment $comment    The comment.
+	 */
+	public static function approved_hook( $new_status, $old_status, $comment ) {
+		if ( 'approved' !== $new_status ) {
+			return;
+		}
+
+		$comment_ids = \get_comments(
+			array(
+				'parent' => $comment->comment_ID,
+				'status' => 'approve',
+				'fields' => 'ids',
+			)
+		);
+
+		if ( $comment->comment_parent ) {
+			$comment_ids[] = $comment->comment_ID;
+		}
+
+		foreach ( $comment_ids as $comment_id ) {
+			\wp_schedule_single_event( \time(), 'webmention_comment_post', array( (int) $comment_id ) );
+		}
+	}
+
+	/**
+	 * Send Webmentions on new and on approved comments.
+	 *
+	 * @param int|\WP_Comment $id The comment or its ID.
 	 */
 	public static function comment_post( $id ) {
 		$comment = \get_comment( $id );
 
-		if ( ! $comment ) {
+		// The source URL of the Webmention only works for public comments.
+		if ( ! $comment || ! \webmention_is_comment_public( $comment ) ) {
 			return;
 		}
 
 		// check parent comment
-		if ( $comment->comment_parent ) {
+		if ( \webmention_is_comment_public( $comment->comment_parent ) ) {
 			// get parent comment...
 			$parent = \get_comment( $comment->comment_parent );
 			// ...and gernerate target url

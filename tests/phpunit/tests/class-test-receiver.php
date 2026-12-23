@@ -145,6 +145,102 @@ class Test_Receiver extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Comments that are not used as parent, for both query arguments.
+	 *
+	 * @return array[]
+	 */
+	public function data_parents() {
+		$data = array();
+
+		foreach ( array( 'replytocom', 'c' ) as $key ) {
+			$data[ 'unapproved ' . $key ] = array( $key, array( 'comment_approved' => '0' ), false );
+			$data[ 'note ' . $key ]       = array( $key, array( 'comment_type' => 'note' ), false );
+			$data[ 'other post ' . $key ] = array( $key, array(), true );
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Test that only a public comment of the target post is used as parent.
+	 *
+	 * @dataProvider data_parents
+	 *
+	 * @param string  $key        The query argument.
+	 * @param array   $comment    Comment arguments.
+	 * @param boolean $other_post Whether the comment belongs to another post.
+	 */
+	public function test_target_needs_public_parent_of_same_post( $key, $comment, $other_post ) {
+		$comment['comment_post_ID'] = $other_post ? self::factory()->post->create() : $this->post->ID;
+
+		$comment_id = self::factory()->comment->create( $comment );
+
+		$this->assertEmpty( $this->get_comment_parent_for_target( add_query_arg( $key, $comment_id, get_permalink( $this->post ) ) ) );
+	}
+
+	/**
+	 * Test that the parent is checked again when the Webmention is processed.
+	 */
+	public function test_process_needs_public_parent() {
+		$parents = array();
+
+		add_filter(
+			'webmention_comment_data',
+			function ( $commentdata ) use ( &$parents ) {
+				$parents[] = $commentdata['comment_parent'];
+				// Stop processing, only the comment data is needed.
+				return new WP_Error( 'test_stop' );
+			},
+			0
+		);
+
+		$public = self::factory()->comment->create( array( 'comment_post_ID' => $this->post->ID ) );
+		$hidden = self::factory()->comment->create(
+			array(
+				'comment_post_ID'  => $this->post->ID,
+				'comment_approved' => '0',
+			)
+		);
+
+		Receiver::process( array( 'comment_parent' => $public ) );
+		Receiver::process( array( 'comment_parent' => $hidden ) );
+
+		$this->assertSame( array( $public, '' ), $parents );
+	}
+
+	/**
+	 * Test that a target that is not public is not a valid target.
+	 */
+	public function test_target_needs_public_post() {
+		add_filter(
+			'pre_http_request',
+			function () {
+				return new WP_Error( 'test_stop' );
+			}
+		);
+
+		$posts = array(
+			'draft'   => array( 'post_status' => 'draft' ),
+			'pending' => array( 'post_status' => 'pending' ),
+			'private' => array( 'post_status' => 'private' ),
+			'trash'   => array( 'post_status' => 'trash' ),
+		);
+
+		foreach ( $posts as $status => $post ) {
+			$post_id = self::factory()->post->create( $post );
+
+			$request = new WP_REST_Request( 'POST', '/webmention/1.0/endpoint' );
+			$request->set_param( 'source', self::SOURCE );
+			$request->set_param( 'target', add_query_arg( 'p', $post_id, home_url( '/' ) ) );
+
+			$result = Receiver::post( $request );
+
+			$this->assertWPError( $result, $status );
+			$this->assertSame( 'target_not_valid', $result->get_error_code(), $status );
+		}
+	}
+
+	/**
 	 * Send a Webmention for the test post.
 	 *
 	 * @return WP_REST_Response|WP_Error The result of the request.

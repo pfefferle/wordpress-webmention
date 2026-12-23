@@ -112,6 +112,73 @@ class Test_Sender extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that a reply is scheduled for sending when it is approved, not before.
+	 */
+	public function test_comment_post_waits_for_approval() {
+		$parent_id  = self::factory()->comment->create(
+			array(
+				'comment_post_ID' => $this->post->ID,
+				'comment_meta'    => array( 'webmention_source_url' => 'https://example.org/reply' ),
+			)
+		);
+		$comment_id = self::factory()->comment->create(
+			array(
+				'comment_post_ID'  => $this->post->ID,
+				'comment_parent'   => $parent_id,
+				'comment_approved' => '0',
+			)
+		);
+
+		$sent = 0;
+		add_action(
+			'send_webmention',
+			function () use ( &$sent ) {
+				++$sent;
+			},
+			1
+		);
+		remove_action( 'send_webmention', array( Sender::class, 'send_webmention' ) );
+
+		Sender::comment_post( $comment_id );
+
+		$this->assertSame( 0, $sent );
+
+		// The reply is approved from the trash.
+		wp_trash_comment( $comment_id );
+		wp_set_comment_status( $comment_id, 'approve' );
+
+		$this->assertSame( 0, $sent );
+		$this->assertNotFalse( wp_next_scheduled( 'webmention_comment_post', array( $comment_id ) ) );
+
+		do_action( 'webmention_comment_post', $comment_id );
+
+		$this->assertSame( 1, $sent );
+
+		wp_unschedule_hook( 'webmention_comment_post' );
+
+		// A reply to a comment that is not public is not sent.
+		wp_set_comment_status( $parent_id, 'hold' );
+
+		Sender::comment_post( $comment_id );
+
+		$this->assertSame( 1, $sent );
+
+		// It is scheduled when that comment is approved. The comment itself has no parent and is not.
+		wp_set_comment_status( $parent_id, 'approve' );
+
+		$this->assertNotFalse( wp_next_scheduled( 'webmention_comment_post', array( $comment_id ) ) );
+		$this->assertFalse( wp_next_scheduled( 'webmention_comment_post', array( $parent_id ) ) );
+
+		// A reply that is not approved itself is not scheduled.
+		wp_unschedule_hook( 'webmention_comment_post' );
+		wp_set_comment_status( $comment_id, 'hold' );
+		wp_set_comment_status( $parent_id, 'hold' );
+		wp_set_comment_status( $parent_id, 'approve' );
+
+		$this->assertFalse( wp_next_scheduled( 'webmention_comment_post', array( $comment_id ) ) );
+	}
+
+	/**
 	 * Test that links added by shortcodes are sent Webmentions.
 	 */
 	public function test_send_webmentions_includes_shortcode_links() {
