@@ -324,6 +324,11 @@ class Comment {
 			// The request ends here, like for every other comment URL with a "c" query-param.
 			$template_404 = \get_404_template();
 
+			// Like core, use the index template if the theme has no 404 template.
+			if ( ! $template_404 ) {
+				$template_404 = \get_index_template();
+			}
+
 			if ( $template_404 ) {
 				include $template_404;
 			}

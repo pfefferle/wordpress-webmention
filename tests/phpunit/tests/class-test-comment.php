@@ -190,6 +190,23 @@ class Test_Comment extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that the c URL uses the index template if the theme has no 404 template.
+	 */
+	public function test_c_is_not_found_without_404_template() {
+		add_filter( '404_template', '__return_empty_string' );
+		add_filter(
+			'index_template',
+			function () {
+				return $this->template_404;
+			}
+		);
+
+		$this->go_to( add_query_arg( 'c', PHP_INT_MAX, home_url( '/' ) ) );
+
+		$this->assert_c_is_not_found();
+	}
+
+	/**
 	 * Test that the comment types of the ActivityPub plugin are public as well.
 	 */
 	public function test_activitypub_comment_types_are_public() {
