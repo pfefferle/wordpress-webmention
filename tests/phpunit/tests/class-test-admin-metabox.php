@@ -5,6 +5,8 @@
  * @package Webmention
  */
 
+use Webmention\Receiver;
+use Webmention\Sender;
 use Webmention\WP_Admin\Admin;
 
 /**
@@ -79,5 +81,46 @@ class Test_Admin_Metabox extends WP_UnitTestCase {
 
 		$this->assertStringNotContainsString( '<script>alert(1)</script>', $output, 'The metabox must not emit an unescaped script tag.' );
 		$this->assertStringNotContainsString( 'value="' . self::XSS_PAYLOAD . '"', $output, 'The raw payload must not break out of the value attribute.' );
+	}
+
+	/**
+	 * The post metabox shows the settings as enabled and stores them as disabled.
+	 */
+	public function test_post_metabox_shows_and_saves_positive_settings() {
+		$post_id = self::factory()->post->create();
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		// Both checkboxes unchecked: only the hidden fields are sent.
+		$_POST = array(
+			'webmention_post_nonce'      => wp_create_nonce( 'webmention_post_metabox' ),
+			'webmentions_disabled'       => '1',
+			'webmentions_disabled_pings' => '1',
+		);
+		Receiver::save_hook( $post_id );
+		Sender::save_hook( $post_id );
+
+		$this->assertNotEmpty( get_post_meta( $post_id, 'webmentions_disabled', true ) );
+		$this->assertNotEmpty( get_post_meta( $post_id, 'webmentions_disabled_pings', true ) );
+
+		// "Send Webmentions" checked again: the checkbox sends its value.
+		$_POST['webmentions_disabled_pings'] = '0';
+		Sender::save_hook( $post_id );
+
+		$this->assertEmpty( get_post_meta( $post_id, 'webmentions_disabled_pings', true ) );
+
+		$_POST = array();
+
+		// The template is only loaded once per request, so it is rendered once here.
+		$GLOBALS['post'] = get_post( $post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		ob_start();
+		Admin::post_metabox( get_post( $post_id ) );
+		$output = ob_get_clean();
+		unset( $GLOBALS['post'] );
+
+		$this->assertStringContainsString( 'Receive Webmentions', $output );
+		$this->assertStringContainsString( 'Send Webmentions', $output );
+		$this->assertSame( 0, preg_match( '/id="webmentions_disabled"[^>]*checked/', $output ) );
+		$this->assertSame( 1, preg_match( '/id="webmentions_disabled_pings"[^>]*checked/', $output ) );
 	}
 }
