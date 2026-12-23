@@ -23,6 +23,26 @@ class Test_Functions extends WP_UnitTestCase {
 
 			$this->assertSame( 0, webmention_url_to_postid( add_query_arg( 'p', $post_id, home_url( '/' ) ) ), $status );
 		}
+
+		// A post that is cached as found and is not public any more.
+		$post_id = self::factory()->post->create();
+		$url     = add_query_arg( 'p', $post_id, home_url( '/' ) );
+
+		$this->assertSame( $post_id, webmention_url_to_postid( $url ) );
+
+		wp_update_post(
+			array(
+				'ID'          => $post_id,
+				'post_status' => 'private',
+			)
+		);
+
+		$this->assertSame( 0, webmention_url_to_postid( $url ) );
+
+		// And the other way round.
+		wp_publish_post( $post_id );
+
+		$this->assertSame( $post_id, webmention_url_to_postid( $url ) );
 	}
 
 	/**

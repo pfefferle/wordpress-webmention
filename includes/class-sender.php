@@ -31,8 +31,8 @@ class Sender {
 		\add_action( 'untrash_post', array( self::class, 'untrash_post' ), 1 );
 
 		\add_action( 'comment_post', array( static::class, 'comment_post' ) );
-		\add_action( 'comment_unapproved_to_approved', array( static::class, 'comment_post' ) );
-		\add_action( 'comment_spam_to_approved', array( static::class, 'comment_post' ) );
+		\add_action( 'transition_comment_status', array( static::class, 'approved_hook' ), 10, 3 );
+		\add_action( 'webmention_comment_post', array( static::class, 'comment_post' ) );
 
 		// remote delete posts
 		\add_action( 'webmention_delete', array( static::class, 'send_webmentions' ) );
@@ -96,6 +96,21 @@ class Sender {
 	}
 
 	/**
+	 * Schedule the Webmentions of a comment that got approved.
+	 *
+	 * @param string      $new_status The new comment status.
+	 * @param string      $old_status The old comment status.
+	 * @param \WP_Comment $comment    The comment.
+	 */
+	public static function approved_hook( $new_status, $old_status, $comment ) {
+		if ( 'approved' !== $new_status ) {
+			return;
+		}
+
+		\wp_schedule_single_event( \time(), 'webmention_comment_post', array( (int) $comment->comment_ID ) );
+	}
+
+	/**
 	 * Send Webmentions on new and on approved comments.
 	 *
 	 * @param int|\WP_Comment $id The comment or its ID.
@@ -109,7 +124,7 @@ class Sender {
 		}
 
 		// check parent comment
-		if ( $comment->comment_parent ) {
+		if ( \webmention_is_comment_public( $comment->comment_parent ) ) {
 			// get parent comment...
 			$parent = \get_comment( $comment->comment_parent );
 			// ...and gernerate target url

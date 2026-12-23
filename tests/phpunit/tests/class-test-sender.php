@@ -112,7 +112,7 @@ class Test_Sender extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test that a reply is sent when it is approved, not before.
+	 * Test that a reply is scheduled for sending when it is approved, not before.
 	 */
 	public function test_comment_post_waits_for_approval() {
 		$parent_id  = self::factory()->comment->create(
@@ -143,7 +143,21 @@ class Test_Sender extends WP_UnitTestCase {
 
 		$this->assertSame( 0, $sent );
 
+		// The reply is approved from the trash.
+		wp_trash_comment( $comment_id );
 		wp_set_comment_status( $comment_id, 'approve' );
+
+		$this->assertSame( 0, $sent );
+		$this->assertNotFalse( wp_next_scheduled( 'webmention_comment_post', array( $comment_id ) ) );
+
+		do_action( 'webmention_comment_post', $comment_id );
+
+		$this->assertSame( 1, $sent );
+
+		// A reply to a comment that is not public is not sent.
+		wp_set_comment_status( $parent_id, 'hold' );
+
+		Sender::comment_post( $comment_id );
 
 		$this->assertSame( 1, $sent );
 	}

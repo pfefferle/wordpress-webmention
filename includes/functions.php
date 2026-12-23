@@ -172,7 +172,7 @@ function webmention_url_to_postid( $url ) {
 	$id = wp_cache_get( base64_encode( $url ), 'webmention_url_to_postid' );
 
 	if ( false !== $id ) {
-		return apply_filters( 'webmention_post_id', $id, $url );
+		return apply_filters( 'webmention_post_id', ( $id && \is_post_publicly_viewable( $id ) ) ? $id : 0, $url );
 	}
 
 	if ( '/' === wp_make_link_relative( trailingslashit( $url ) ) ) {
@@ -189,14 +189,10 @@ function webmention_url_to_postid( $url ) {
 		}
 	}
 
-	if ( $id && ! \is_post_publicly_viewable( $id ) ) {
-		$id = 0;
-	}
-
 	// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 	wp_cache_set( base64_encode( $url ), $id, 'webmention_url_to_postid', 300 );
 
-	return apply_filters( 'webmention_post_id', $id, $url );
+	return apply_filters( 'webmention_post_id', ( $id && \is_post_publicly_viewable( $id ) ) ? $id : 0, $url );
 }
 
 /**
